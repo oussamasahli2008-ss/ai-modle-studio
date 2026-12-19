@@ -31,13 +31,43 @@ export function usePersistentState<T>(key: string, createInitial: () => T) {
 }
 
 export function downloadText(content: string, mimeType: string, filename: string) {
-  const blob = new Blob([content], { type: mimeType });
+  downloadBytes(new TextEncoder().encode(content), mimeType, filename);
+}
+
+export function downloadBytes(content: Uint8Array, mimeType: string, filename: string) {
+  const copy = new Uint8Array(content.length);
+  copy.set(content);
+  const blob = new Blob([copy.buffer], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+export function printHtml(html: string) {
+  const frame = document.createElement('iframe');
+  frame.style.position = 'fixed';
+  frame.style.insetInlineEnd = '0';
+  frame.style.insetBlockEnd = '0';
+  frame.style.width = '0';
+  frame.style.height = '0';
+  frame.style.border = '0';
+  document.body.appendChild(frame);
+  const frameDocument = frame.contentDocument;
+  if (!frameDocument) {
+    frame.remove();
+    throw new Error('The print view is unavailable in this browser.');
+  }
+  frameDocument.open();
+  frameDocument.write(html);
+  frameDocument.close();
+  window.setTimeout(() => {
+    frame.contentWindow?.focus();
+    frame.contentWindow?.print();
+    window.setTimeout(() => frame.remove(), 60_000);
+  }, 0);
 }
 
 export function CreativeLayout({

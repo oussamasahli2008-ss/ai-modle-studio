@@ -54,6 +54,7 @@ import { WhiteboardView } from './components/WhiteboardView';
 import { WebsiteBuilderView } from './components/WebsiteBuilderView';
 import { SkillsView } from './components/SkillsView';
 import { AdminView } from './components/AdminView';
+import { MediaLibraryView } from './components/MediaLibraryView';
 import type { AccountUser } from './lib/account';
 import { ModelsView } from './components/ModelsView';
 import { PromptsView } from './components/PromptsView';
@@ -1363,6 +1364,8 @@ export default function App() {
             {...viewNavProps}
           />
         )}
+
+        {activeView === 'library' && <MediaLibraryView {...viewNavProps} />}
 
         {activeView === 'knowledge' && (
           <KnowledgeView

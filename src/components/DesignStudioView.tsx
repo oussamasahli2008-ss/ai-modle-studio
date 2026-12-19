@@ -58,6 +58,8 @@ import {
   validateDesignDocument,
 } from '../lib/design';
 import { ViewHeader } from './ViewHeader';
+import { downloadBytes, printHtml } from './creativeShared';
+import { createDesignPdf } from '../lib/pdfExport';
 
 const STORAGE_KEY = 'lumora_design_document_v1';
 const MAX_HISTORY = 60;
@@ -823,6 +825,28 @@ export function DesignStudioView({
     }
   }, [activePage.height, activePage.id, activePage.name, activePage.width, document, isExportingPng]);
 
+  const exportPdf = useCallback(() => {
+    const filename = `${activePage.name.replace(/[^a-z0-9]+/gi, '-') || 'lumora-design'}.pdf`;
+    try {
+      downloadBytes(createDesignPdf(document), 'application/pdf', filename);
+      setNotice('Editable design pages exported as PDF where the direct vector format supports the content.');
+      return;
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : 'PDF export failed.';
+      if (!message.startsWith('Direct PDF export')) {
+        setNotice(message);
+        return;
+      }
+    }
+    try {
+      const printable = `<!doctype html><html><head><meta charset="utf-8"><title>LUMORA design</title><style>@page{size:${activePage.width}px ${activePage.height}px;margin:0}body{margin:0}section{page-break-after:always}svg{display:block;max-width:100%;height:auto}</style></head><body>${document.pages.map((page) => `<section>${documentToSvg(document, page.id)}</section>`).join('')}</body></html>`;
+      printHtml(printable);
+      setNotice('The browser print dialog is open. Choose Save as PDF to preserve images, RTL text, opacity, and rotation.');
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : 'The print view could not be opened.');
+    }
+  }, [activePage.name, activePage.width, activePage.height, document]);
+
   const addNewPage = useCallback(() => {
     const page = createPage({ name: `Page ${document.pages.length + 1}` });
     commit((current) => addPage(current, page));
@@ -1146,6 +1170,7 @@ export function DesignStudioView({
             <button type="button" onClick={() => importInputRef.current?.click()} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12px] text-ink-secondary hover:bg-hover"><Upload className="h-3.5 w-3.5" />Import</button>
             <button type="button" onClick={exportJson} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12px] text-ink-secondary hover:bg-hover"><FileJson className="h-3.5 w-3.5" />JSON</button>
             <button type="button" onClick={exportPng} disabled={isExportingPng} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12px] text-ink-secondary hover:bg-hover disabled:opacity-50"><ImageIcon className="h-3.5 w-3.5" />{isExportingPng ? 'Rendering…' : 'PNG'}</button>
+            <button type="button" onClick={exportPdf} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12px] text-ink-secondary hover:bg-hover"><Download className="h-3.5 w-3.5" />PDF</button>
             <button type="button" onClick={exportSvg} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-2.5 text-[12px] font-medium text-accent-ink hover:bg-accent-hover"><Download className="h-3.5 w-3.5" />Export SVG</button>
           </div>
         }

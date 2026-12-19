@@ -9,6 +9,7 @@ import {
   Code2,
   Database,
   FileText,
+  FolderOpen,
   Gauge,
   GitBranch,
   Globe,
@@ -55,6 +56,7 @@ export type WorkspaceView =
   | 'image'
   | 'video'
   | 'audio'
+  | 'library'
   | 'knowledge'
   | 'code'
   | 'github'
@@ -166,6 +168,7 @@ export function Sidebar({
         { id: 'image', label: copy.nav.image, icon: <ImageIcon className="h-4 w-4 shrink-0" /> },
         { id: 'video', label: copy.nav.video, icon: <Video className="h-4 w-4 shrink-0" /> },
         { id: 'audio', label: copy.nav.audio, icon: <Mic className="h-4 w-4 shrink-0" /> },
+        { id: 'library', label: copy.nav.library, icon: <FolderOpen className="h-4 w-4 shrink-0" /> },
       ],
     },
     {

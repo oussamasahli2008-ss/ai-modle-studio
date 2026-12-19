@@ -14,15 +14,21 @@ import {
   CreativeLayout,
   CreativeViewProps,
   areaClass,
+  downloadBytes,
   downloadText,
   fieldClass,
+  printHtml,
   secondaryButtonClass,
   usePersistentState,
 } from './creativeShared';
+import { createDocx } from '../lib/officeExport';
+import { createDocumentPdf } from '../lib/pdfExport';
 
 export function DocumentView(props: CreativeViewProps) {
   const [document, setDocument] = usePersistentState<CreativeDocument>('lumora_document_v1', createCreativeDocument);
   const [preview, setPreview] = useState(false);
+  const [pdfMessage, setPdfMessage] = useState('');
+  const [exportError, setExportError] = useState('');
 
   const update = (updater: (current: CreativeDocument) => CreativeDocument) => {
     setDocument((current) => touchCreative(updater(current)));
@@ -38,6 +44,26 @@ export function DocumentView(props: CreativeViewProps) {
   };
   const exportMarkdown = () => downloadText(documentToMarkdown(document), 'text/markdown', `${document.title || 'document'}.md`);
   const exportHtml = () => downloadText(documentToHtml(document), 'text/html', `${document.title || 'document'}.html`);
+  const exportDocx = () => downloadBytes(createDocx(document), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', `${document.title || 'document'}.docx`);
+  const exportPdf = () => {
+    setExportError('');
+    setPdfMessage('');
+    try {
+      downloadBytes(createDocumentPdf(document), 'application/pdf', `${document.title || 'document'}.pdf`);
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : 'PDF export failed.';
+      if (!message.includes('Latin-1')) {
+        setExportError(message);
+        return;
+      }
+      try {
+        printHtml(documentToHtml(document));
+        setPdfMessage('Direct PDF does not embed this script. The browser print dialog is open; choose Save as PDF to preserve Arabic and other scripts.');
+      } catch (printError) {
+        setExportError(printError instanceof Error ? printError.message : 'The print view could not be opened.');
+      }
+    }
+  };
 
   return (
     <CreativeLayout
@@ -51,6 +77,8 @@ export function DocumentView(props: CreativeViewProps) {
           </button>
           <button type="button" onClick={exportMarkdown} className={secondaryButtonClass}><Download className="h-3.5 w-3.5" />Markdown</button>
           <button type="button" onClick={exportHtml} className={secondaryButtonClass}><FileJson className="h-3.5 w-3.5" />HTML</button>
+          <button type="button" onClick={exportDocx} className={secondaryButtonClass}><Download className="h-3.5 w-3.5" />DOCX</button>
+          <button type="button" onClick={exportPdf} className={secondaryButtonClass}><Download className="h-3.5 w-3.5" />PDF</button>
         </div>
       }
     >
@@ -82,6 +110,8 @@ export function DocumentView(props: CreativeViewProps) {
 
       <main className="min-w-0 flex-1 overflow-y-auto bg-subtle p-4 lg:p-8">
         <div className="mx-auto max-w-3xl">
+          {pdfMessage && <div className="mb-4 rounded-lg border border-line bg-surface p-3 text-[12px] leading-relaxed text-ink-secondary">{pdfMessage}</div>}
+          {exportError && <div className="mb-4 rounded-lg border border-status-err/30 bg-status-err-soft p-3 text-[12px] text-status-err">{exportError}</div>}
           {preview ? (
             <article dir="auto" className="rounded-xl border border-line bg-surface p-8 surface-shadow lg:p-12">
               <h1 className="font-display text-3xl font-bold text-ink">{document.title || 'Untitled document'}</h1>

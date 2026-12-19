@@ -15,12 +15,16 @@ import {
   CreativeLayout,
   CreativeViewProps,
   areaClass,
+  downloadBytes,
   downloadText,
   fieldClass,
   primaryButtonClass,
+  printHtml,
   secondaryButtonClass,
   usePersistentState,
 } from './creativeShared';
+import { createPptx } from '../lib/officeExport';
+import { createPresentationPdf } from '../lib/pdfExport';
 
 function SlideCanvas({ slide }: { slide: Slide }) {
   return (
@@ -34,6 +38,8 @@ function SlideCanvas({ slide }: { slide: Slide }) {
 
 export function PresentationView(props: CreativeViewProps) {
   const [presentation, setPresentation] = usePersistentState<Presentation>('lumora_presentation_v1', createPresentation);
+  const [pdfMessage, setPdfMessage] = useState('');
+  const [exportError, setExportError] = useState('');
   const [selectedSlideId, setSelectedSlideId] = useState(() => presentation.slides[0]?.id ?? '');
   const [presenting, setPresenting] = useState(false);
   const selectedSlide = presentation.slides.find((slide) => slide.id === selectedSlideId) ?? presentation.slides[0];
@@ -71,6 +77,26 @@ export function PresentationView(props: CreativeViewProps) {
 
   const exportHtml = () => downloadText(presentationToHtml(presentation), 'text/html', `${presentation.title || 'presentation'}.html`);
   const exportJson = () => downloadText(JSON.stringify(presentation, null, 2), 'application/json', `${presentation.title || 'presentation'}.json`);
+  const exportPptx = () => downloadBytes(createPptx(presentation), 'application/vnd.openxmlformats-officedocument.presentationml.presentation', `${presentation.title || 'presentation'}.pptx`);
+  const exportPdf = () => {
+    setExportError('');
+    setPdfMessage('');
+    try {
+      downloadBytes(createPresentationPdf(presentation), 'application/pdf', `${presentation.title || 'presentation'}.pdf`);
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : 'PDF export failed.';
+      if (!message.includes('Latin-1')) {
+        setExportError(message);
+        return;
+      }
+      try {
+        printHtml(presentationToHtml(presentation));
+        setPdfMessage('Direct PDF does not embed this script. The browser print dialog is open; choose Save as PDF to preserve Arabic and other scripts.');
+      } catch (printError) {
+        setExportError(printError instanceof Error ? printError.message : 'The print view could not be opened.');
+      }
+    }
+  };
 
   return (
     <CreativeLayout
@@ -82,6 +108,8 @@ export function PresentationView(props: CreativeViewProps) {
           <button type="button" onClick={() => setPresenting(true)} disabled={!selectedSlide} className={primaryButtonClass}><Play className="h-3.5 w-3.5" />Present</button>
           <button type="button" onClick={exportHtml} className={secondaryButtonClass}><Download className="h-3.5 w-3.5" />HTML</button>
           <button type="button" onClick={exportJson} className={secondaryButtonClass}><FileJson className="h-3.5 w-3.5" />JSON</button>
+          <button type="button" onClick={exportPptx} className={secondaryButtonClass}><Download className="h-3.5 w-3.5" />PPTX</button>
+          <button type="button" onClick={exportPdf} className={secondaryButtonClass}><Download className="h-3.5 w-3.5" />PDF</button>
         </div>
       }
     >
@@ -101,6 +129,8 @@ export function PresentationView(props: CreativeViewProps) {
       </aside>
 
       <main className="min-w-0 flex-1 overflow-y-auto bg-subtle p-4 lg:p-8">
+        {pdfMessage && <div className="mx-auto mb-4 max-w-5xl rounded-lg border border-line bg-surface p-3 text-[12px] leading-relaxed text-ink-secondary">{pdfMessage}</div>}
+        {exportError && <div className="mx-auto mb-4 max-w-5xl rounded-lg border border-status-err/30 bg-status-err-soft p-3 text-[12px] text-status-err">{exportError}</div>}
         {selectedSlide ? (
           <div className="mx-auto max-w-5xl space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
