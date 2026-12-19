@@ -1,0 +1,8 @@
+{
+  "name": "Remix AI Model Studio",
+  "description": "A focused workspace for working with language models, comparing capabilities, and managing prompts in English and Arabic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
