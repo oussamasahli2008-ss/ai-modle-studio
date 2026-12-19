@@ -40,6 +40,11 @@ The Design Studio is the default workspace. It provides:
 - Browser-local autosave and JSON backup/import.
 - Standalone SVG export for the current page.
 - Editable social, Arabic RTL, presentation, and blank templates.
+- An **AI brief** panel that requests a constrained design plan and opens the resulting editable layers in the canvas.
+
+The AI design endpoint is `POST /api/design/generate`. It accepts a prompt of up to 4,000 characters, applies a five-request-per-minute route limit, and requires `GEMINI_API_KEY` on the server. The model returns a bounded design plan; the server validates it and deterministically renders pages and layers. Arbitrary model-provided document JSON and image URLs are not trusted.
+
+The parser, renderer, validation, missing-key response, and empty-prompt response are tested locally. A live upstream AI call has **not** been verified in this environment because no Gemini credential was used. Do not treat the endpoint as a verified live integration until it is tested with an authorized key.
 
 Useful shortcuts when the canvas has focus:
 
@@ -108,7 +113,7 @@ The following are not complete in this delivery and must not be inferred from th
 - User accounts, organizations, cloud database storage, and real-time collaboration.
 - Native Windows, macOS, Linux, Android, and iOS applications.
 - Full payment, subscription, marketplace, support, and administration systems.
-- Complete cross-provider AI routing and verified text-to-design generation.
+- Complete cross-provider AI routing and live-provider verification for text-to-design generation.
 - Professional non-destructive image editing, multi-track video editing, and FFmpeg worker pipelines.
 - PNG/PDF/PPTX/DOCX export, print production, publishing, and custom domains.
 - Comprehensive cross-browser, mobile, accessibility, and security audits.

@@ -420,7 +420,9 @@ export default function App() {
           ? 25
           : entry.category === 'image'
             ? 5
-            : Math.max(0.5, Math.round(((inputTokens + outputTokens) / 500) * 10) / 10);
+            : entry.category === 'design'
+              ? 3
+              : Math.max(0.5, Math.round(((inputTokens + outputTokens) / 500) * 10) / 10);
 
       const rec: UsageRecord = {
         id: createId('usg'),
@@ -1204,6 +1206,7 @@ export default function App() {
             sidebarCollapsed={sidebarCollapsed}
             onExpandSidebar={() => setSidebarCollapsed(false)}
             onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            onRecordUsage={recordUsage}
           />
         )}
 

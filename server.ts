@@ -10,6 +10,11 @@ import {
   parseDiscoveredModelsPayload,
 } from './src/lib/providers';
 import {
+  DESIGN_GENERATION_SYSTEM_INSTRUCTION,
+  createGeneratedDesignDocument,
+  parseDesignGenerationPlan,
+} from './src/lib/designAI';
+import {
   isValidEnvVarName,
   redactHeaders,
   sanitizeHeaderMap,
@@ -21,6 +26,19 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '127.0.0.1';
+const designGenerationRequests = new Map<string, { count: number; resetAt: number }>();
+
+function isDesignGenerationRateLimited(key: string): boolean {
+  const now = Date.now();
+  const current = designGenerationRequests.get(key);
+  if (!current || current.resetAt <= now) {
+    designGenerationRequests.set(key, { count: 1, resetAt: now + 60_000 });
+    return false;
+  }
+  current.count += 1;
+  if (designGenerationRequests.size > 1000) designGenerationRequests.clear();
+  return current.count > 5;
+}
 
 interface IncomingAttachment {
   name?: string;
@@ -598,6 +616,59 @@ async function startServer() {
         status: 502,
         durationMs,
         error: formatted.message,
+      });
+    }
+  });
+
+  app.post('/api/design/generate', async (req: Request, res: Response) => {
+    const body = req.body as { prompt?: string } | undefined;
+    const prompt = (body?.prompt || '').trim().slice(0, 4000);
+    if (!prompt) {
+      res.status(400).json({ error: 'Describe the design you want to create.', code: 'EMPTY_PROMPT' });
+      return;
+    }
+
+    const ai = getClient();
+    if (!ai) {
+      res.status(503).json({
+        error: 'AI design generation requires GEMINI_API_KEY on the server. Add it in Settings > Secrets and try again.',
+        code: 'KEY_MISSING',
+      });
+      return;
+    }
+
+    const rateKey = req.ip || req.socket.remoteAddress || 'unknown';
+    if (isDesignGenerationRateLimited(rateKey)) {
+      res.status(429).json({
+        error: 'Too many design generation requests. Wait a minute and try again.',
+        code: 'RATE_LIMITED',
+      });
+      return;
+    }
+
+    let outputText = '';
+    try {
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        input: `Create an editable LUMORA design from this brief:\n\n${prompt}`,
+        system_instruction: DESIGN_GENERATION_SYSTEM_INSTRUCTION,
+        store: false,
+      }, { timeout: 60_000 });
+      outputText = interaction.output_text || '';
+    } catch (error) {
+      const formatted = formatReadableError(error);
+      res.status(formatted.status).json({ error: formatted.message, code: formatted.code });
+      return;
+    }
+
+    try {
+      const plan = parseDesignGenerationPlan(outputText);
+      const document = createGeneratedDesignDocument(plan);
+      res.json({ ok: true, modelId: 'gemini-helium', document });
+    } catch {
+      res.status(502).json({
+        error: 'The AI response could not be converted into a valid editable design. Please try again.',
+        code: 'INVALID_AI_RESPONSE',
       });
     }
   });

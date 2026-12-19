@@ -129,10 +129,10 @@ function touchDocument(document: DesignDocument): DesignDocument {
 }
 
 export function createPage(
-  params: Partial<Pick<DesignPage, 'name' | 'width' | 'height' | 'background' | 'elements'>> = {}
+  params: Partial<Pick<DesignPage, 'id' | 'name' | 'width' | 'height' | 'background' | 'elements'>> = {}
 ): DesignPage {
   return {
-    id: createDesignId('page'),
+    id: params.id ?? createDesignId('page'),
     name: params.name ?? 'Page 1',
     width: params.width ?? 1080,
     height: params.height ?? 1080,

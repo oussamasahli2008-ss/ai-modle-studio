@@ -148,7 +148,7 @@ export function UsageBillingView({
               <h2 className="text-[13.5px] font-semibold text-ink">Requests by module</h2>
               {agg.byCategory.length === 0 ? (
                 <p className="py-10 text-center text-[12.5px] text-ink-muted">
-                  Send a chat, benchmark, workflow, or API test to populate usage charts.
+                  Send a chat, design, benchmark, workflow, or API test to populate usage charts.
                 </p>
               ) : (
                 <div className="space-y-2.5 pt-1">

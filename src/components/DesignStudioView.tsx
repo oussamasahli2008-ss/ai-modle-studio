@@ -12,9 +12,11 @@ import {
   Image as ImageIcon,
   Layers,
   Lock,
+  Loader2,
   Minus,
   Plus,
   Redo2,
+  Sparkles,
   Square,
   Trash2,
   Type,
@@ -50,6 +52,7 @@ import {
   updateDocumentName,
   updateElementInPage,
   updatePage,
+  validateDesignDocument,
 } from '../lib/design';
 import { ViewHeader } from './ViewHeader';
 
@@ -63,6 +66,15 @@ interface DesignStudioViewProps {
   sidebarCollapsed: boolean;
   onExpandSidebar: () => void;
   onOpenMobileMenu: () => void;
+  onRecordUsage: (entry: {
+    category: 'design';
+    modelId: string;
+    inputText: string;
+    outputText: string;
+    durationMs: number;
+    ok: boolean;
+    error?: string;
+  }) => void;
 }
 
 interface EditorState {
@@ -416,11 +428,14 @@ export function DesignStudioView({
   sidebarCollapsed,
   onExpandSidebar,
   onOpenMobileMenu,
+  onRecordUsage,
 }: DesignStudioViewProps) {
   const [state, dispatch] = useReducer(editorReducer, undefined, createInitialEditorState);
   const [activePageId, setActivePageId] = useState(() => state.document.pages[0].id);
   const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
-  const [leftTab, setLeftTab] = useState<'templates' | 'elements' | 'layers'>('elements');
+  const [leftTab, setLeftTab] = useState<'templates' | 'elements' | 'layers' | 'ai'>('elements');
+  const [aiBrief, setAiBrief] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
   const [zoom, setZoom] = useState(0.65);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
@@ -602,6 +617,49 @@ export function DesignStudioView({
     },
     []
   );
+
+  const handleGenerateDesign = useCallback(async () => {
+    const prompt = aiBrief.trim();
+    if (!prompt || isGenerating) return;
+    const started = Date.now();
+    setIsGenerating(true);
+    setNotice('');
+    let outputText = '';
+    let errorMessage: string | undefined;
+    try {
+      const response = await fetch('/api/design/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        document?: unknown;
+      };
+      if (!response.ok) throw new Error(data.error || `Design generation failed (${response.status}).`);
+      const next = validateDesignDocument(data.document);
+      outputText = JSON.stringify(next).slice(0, 12000);
+      dispatch({ type: 'replace', document: next });
+      setActivePageId(next.pages[0].id);
+      setSelectedElementId(null);
+      setNotice('AI design created as editable layers. You can keep refining the brief or edit any layer.');
+    } catch (error) {
+      errorMessage = error instanceof Error ? error.message : 'Could not reach the design generation server.';
+      outputText = errorMessage;
+      setNotice(errorMessage);
+    } finally {
+      onRecordUsage({
+        category: 'design',
+        modelId: 'gemini-helium',
+        inputText: prompt,
+        outputText,
+        durationMs: Date.now() - started,
+        ok: !errorMessage,
+        error: errorMessage,
+      });
+      setIsGenerating(false);
+    }
+  }, [aiBrief, isGenerating, onRecordUsage]);
 
   const handleImageUpload = useCallback(
     async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -878,11 +936,41 @@ export function DesignStudioView({
       <div className="flex min-h-0 flex-1 overflow-x-auto">
         <aside className="flex w-60 shrink-0 flex-col border-e border-line bg-sidebar">
           <div className="flex shrink-0 gap-1 border-b border-line p-2">
-            {([['elements', 'Elements'], ['layers', 'Layers'], ['templates', 'Templates']] as const).map(([id, label]) => (
+            {([['elements', 'Elements'], ['layers', 'Layers'], ['templates', 'Templates'], ['ai', 'AI']] as const).map(([id, label]) => (
               <button key={id} type="button" onClick={() => setLeftTab(id)} className={`h-7 flex-1 rounded-md text-[11px] font-medium ${leftTab === id ? 'bg-surface text-ink surface-shadow' : 'text-ink-muted hover:text-ink'}`}>{label}</button>
             ))}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            {leftTab === 'ai' && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-[12px] font-medium text-ink">
+                  <Sparkles className="h-4 w-4 text-accent" />
+                  AI design brief
+                </div>
+                <p className="text-[11px] leading-relaxed text-ink-muted">
+                  Describe a campaign, poster, or presentation. LUMORA will request a constrained design plan and turn it into editable layers.
+                </p>
+                <textarea
+                  value={aiBrief}
+                  onChange={(event) => setAiBrief(event.target.value)}
+                  rows={7}
+                  placeholder="Create a luxury perfume advertisement for Instagram. Use black and gold, cinematic lighting, elegant Arabic typography, and premium editorial styling."
+                  className="w-full resize-none rounded-md border border-line bg-canvas px-3 py-2 text-[12px] leading-relaxed text-ink placeholder:text-ink-muted focus:border-accent"
+                />
+                <button
+                  type="button"
+                  onClick={handleGenerateDesign}
+                  disabled={!aiBrief.trim() || isGenerating}
+                  className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 text-[12px] font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-50"
+                >
+                  {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  {isGenerating ? 'Generating editable design…' : 'Generate editable design'}
+                </button>
+                <p className="text-[10.5px] leading-relaxed text-ink-muted">
+                  Requires GEMINI_API_KEY on the server. This creates an editable layout, not a generated image or a fake preview.
+                </p>
+              </div>
+            )}
             {leftTab === 'templates' && (
               <div className="space-y-3">
                 <p className="text-[11px] leading-relaxed text-ink-muted">Editable starting points. Applying a template creates a new document state you can undo.</p>
