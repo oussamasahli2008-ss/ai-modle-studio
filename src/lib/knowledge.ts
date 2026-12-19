@@ -218,7 +218,7 @@ export function buildSeedMemories(): MemoryItem[] {
     {
       id: 'mem_architecture_preserve',
       scope: 'project',
-      project: 'AI Model Studio',
+      project: 'LUMORA',
       category: 'architecture',
       title: 'Preserve existing studio identity and server proxy',
       content: 'Keep all Gemini and external API calls server-side via Express routes, preserving light/dark semantic tokens and RTL support.',

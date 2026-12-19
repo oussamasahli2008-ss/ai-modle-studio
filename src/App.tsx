@@ -46,6 +46,18 @@ import {
 import { stripSecretFields } from './lib/security';
 import { Sidebar, WorkspaceView } from './components/Sidebar';
 import { ChatWorkspace } from './components/ChatWorkspace';
+import { DesignStudioView } from './components/DesignStudioView';
+import { AccountView } from './components/AccountView';
+import { DocumentView } from './components/DocumentView';
+import { PresentationView } from './components/PresentationView';
+import { WhiteboardView } from './components/WhiteboardView';
+import { WebsiteBuilderView } from './components/WebsiteBuilderView';
+import { SkillsView } from './components/SkillsView';
+import { AdminView } from './components/AdminView';
+import { MediaLibraryView } from './components/MediaLibraryView';
+import { SupportView } from './components/SupportView';
+import { BrandKitView } from './components/BrandKitView';
+import type { AccountUser } from './lib/account';
 import { ModelsView } from './components/ModelsView';
 import { PromptsView } from './components/PromptsView';
 import { SettingsView, WorkspaceProfile } from './components/SettingsView';
@@ -119,7 +131,7 @@ const DEFAULT_BUDGET: BudgetConfig = {
 
 const DEFAULT_PROFILE: WorkspaceProfile = {
   name: 'Workspace Owner',
-  organization: 'AI Model Studio',
+  organization: 'LUMORA',
   role: 'Owner',
   currency: 'USD',
 };
@@ -276,7 +288,7 @@ export default function App() {
     return Array.isArray(loaded) ? loaded : [];
   });
 
-  const [activeView, setActiveView] = useState<WorkspaceView>('chat');
+  const [activeView, setActiveView] = useState<WorkspaceView>('design');
   const [activeConversationId, setActiveConversationId] = useState<string | null>(() => {
     return conversations[0]?.id ?? null;
   });
@@ -289,6 +301,8 @@ export default function App() {
 
   const [knowledgeEnabled, setKnowledgeEnabled] = useState(true);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [accountUser, setAccountUser] = useState<AccountUser | null>(null);
+  const [accountCsrfToken, setAccountCsrfToken] = useState('');
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -377,6 +391,24 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/me')
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as { user?: AccountUser; csrfToken?: string };
+      })
+      .then((data) => {
+        if (!active || !data?.user || !data.csrfToken) return;
+        setAccountUser(data.user);
+        setAccountCsrfToken(data.csrfToken);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const pushNotification = useCallback(
     (
       level: 'info' | 'warning' | 'error' | 'approval',
@@ -419,7 +451,9 @@ export default function App() {
           ? 25
           : entry.category === 'image'
             ? 5
-            : Math.max(0.5, Math.round(((inputTokens + outputTokens) / 500) * 10) / 10);
+            : entry.category === 'design'
+              ? 3
+              : Math.max(0.5, Math.round(((inputTokens + outputTokens) / 500) * 10) / 10);
 
       const rec: UsageRecord = {
         id: createId('usg'),
@@ -1072,7 +1106,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `ai-model-studio-export-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.download = `lumora-export-${new Date().toISOString().slice(0, 10)}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
   }, [conversations, prompts]);
@@ -1124,6 +1158,7 @@ export default function App() {
       })),
     copy,
     unreadNotifications,
+    isAdmin: accountUser?.role === 'admin',
     onOpenNotifications: () => setNotificationsOpen(true),
   };
 
@@ -1195,6 +1230,31 @@ export default function App() {
             {...viewNavProps}
           />
         )}
+
+        {activeView === 'design' && (
+          <DesignStudioView
+            locale={preferences.locale}
+            copy={copy}
+            sidebarCollapsed={sidebarCollapsed}
+            onExpandSidebar={() => setSidebarCollapsed(false)}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            onRecordUsage={recordUsage}
+            accountUser={accountUser}
+            accountCsrfToken={accountCsrfToken}
+            onOpenAccount={() => setActiveView('account')}
+          />
+        )}
+
+        {activeView === 'brands' && <BrandKitView onOpenDesign={() => setActiveView('design')} {...viewNavProps} />}
+        {activeView === 'documents' && <DocumentView {...viewNavProps} />}
+
+        {activeView === 'presentations' && <PresentationView {...viewNavProps} />}
+
+        {activeView === 'whiteboard' && <WhiteboardView {...viewNavProps} />}
+
+        {activeView === 'websites' && <WebsiteBuilderView {...viewNavProps} />}
+
+        {activeView === 'skills' && <SkillsView onOpenDesign={() => setActiveView('design')} {...viewNavProps} />}
 
         {activeView === 'models' && (
           <ModelsView
@@ -1308,6 +1368,9 @@ export default function App() {
           />
         )}
 
+        {activeView === 'library' && <MediaLibraryView {...viewNavProps} />}
+        {activeView === 'support' && <SupportView user={accountUser} csrfToken={accountCsrfToken} onOpenAccount={() => setActiveView('account')} {...viewNavProps} />}
+
         {activeView === 'knowledge' && (
           <KnowledgeView
             files={kbFiles}
@@ -1418,6 +1481,26 @@ export default function App() {
               budgetWarnedRef.current = false;
               setBudget(next);
             }}
+            {...viewNavProps}
+          />
+        )}
+
+        {activeView === 'admin' && <AdminView user={accountUser} csrfToken={accountCsrfToken} {...viewNavProps} />}
+
+        {activeView === 'account' && (
+          <AccountView
+            user={accountUser}
+            csrfToken={accountCsrfToken}
+            onAuthenticated={(user, csrfToken) => {
+              setAccountUser(user);
+              setAccountCsrfToken(csrfToken);
+              pushNotification('info', 'Account connected', user.email, 'account');
+            }}
+            onLogout={() => {
+              setAccountUser(null);
+              setAccountCsrfToken('');
+            }}
+            onOpenDesign={() => setActiveView('design')}
             {...viewNavProps}
           />
         )}

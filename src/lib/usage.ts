@@ -1,6 +1,6 @@
 // Usage tracking, cost estimation, budget threshold alerts, credits & workspace backup types.
 
-export type UsageCategory = 'chat' | 'agent' | 'benchmark' | 'workflow' | 'image' | 'video' | 'audio' | 'api-hub';
+export type UsageCategory = 'chat' | 'agent' | 'benchmark' | 'workflow' | 'image' | 'video' | 'audio' | 'api-hub' | 'design';
 
 export interface UsageRecord {
   id: string;

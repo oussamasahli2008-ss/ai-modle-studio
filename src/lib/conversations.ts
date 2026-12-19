@@ -140,7 +140,7 @@ export function buildExportPayload(
   return JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
-      application: 'AI Model Studio',
+      application: 'LUMORA',
       conversations: conversations.map((c) => ({
         ...c,
         messages: c.messages.map((m) => ({

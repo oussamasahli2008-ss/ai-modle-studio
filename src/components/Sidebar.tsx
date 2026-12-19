@@ -8,31 +8,50 @@ import {
   ChevronRight,
   Code2,
   Database,
+  FileText,
+  FolderOpen,
   Gauge,
   GitBranch,
+  Globe,
+  HelpCircle,
   Image as ImageIcon,
   Layers,
   MessageSquare,
   Mic,
   Moon,
   PanelLeftClose,
+  Palette,
+  Presentation,
   Pencil,
+  PenTool,
   Plug,
+  Puzzle,
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   Store,
   Sun,
   Trash2,
   Video,
   Workflow,
   X,
+  User,
 } from 'lucide-react';
 import { Conversation, groupConversationsByDate, filterConversations } from '../lib/conversations';
 import { CopyDictionary, Locale } from '../lib/i18n';
 
 export type WorkspaceView =
   | 'chat'
+  | 'design'
+  | 'brands'
+  | 'account'
+  | 'documents'
+  | 'presentations'
+  | 'whiteboard'
+  | 'websites'
+  | 'skills'
+  | 'admin'
   | 'models'
   | 'prompts'
   | 'agents'
@@ -40,6 +59,8 @@ export type WorkspaceView =
   | 'image'
   | 'video'
   | 'audio'
+  | 'library'
+  | 'support'
   | 'knowledge'
   | 'code'
   | 'github'
@@ -67,6 +88,7 @@ interface SidebarProps {
   copy: CopyDictionary;
   unreadNotifications?: number;
   onOpenNotifications?: () => void;
+  isAdmin?: boolean;
   onCollapse?: () => void;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
@@ -82,8 +104,8 @@ export function BrandMark() {
       aria-hidden="true"
       className="shrink-0 text-accent"
     >
-      <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" strokeWidth="1.75" />
-      <path d="M8 15.5V8.5L12 13L16 8.5V15.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 2.5L14.35 9.65L21.5 12L14.35 14.35L12 21.5L9.65 14.35L2.5 12L9.65 9.65L12 2.5Z" fill="currentColor" />
+      <circle cx="18.5" cy="5.5" r="2" fill="currentColor" opacity="0.55" />
     </svg>
   );
 }
@@ -110,6 +132,7 @@ export function Sidebar({
   effectiveTheme,
   onToggleTheme,
   copy,
+  isAdmin = false,
   onCollapse,
   mobileOpen = false,
   onCloseMobile,
@@ -133,6 +156,10 @@ export function Sidebar({
       label: copy.navGroups.core,
       items: [
         { id: 'chat', label: copy.nav.chat, icon: <MessageSquare className="h-4 w-4 shrink-0" /> },
+        { id: 'design', label: copy.nav.design, icon: <PenTool className="h-4 w-4 shrink-0" /> },
+        { id: 'brands', label: copy.nav.brands, icon: <Palette className="h-4 w-4 shrink-0" /> },
+        { id: 'documents', label: copy.nav.documents, icon: <FileText className="h-4 w-4 shrink-0" /> },
+        { id: 'presentations', label: copy.nav.presentations, icon: <Presentation className="h-4 w-4 shrink-0" /> },
         { id: 'models', label: copy.nav.models, icon: <Layers className="h-4 w-4 shrink-0" /> },
         { id: 'prompts', label: copy.nav.prompts, icon: <BookOpen className="h-4 w-4 shrink-0" /> },
         { id: 'agents', label: copy.nav.agents, icon: <Bot className="h-4 w-4 shrink-0" /> },
@@ -146,12 +173,16 @@ export function Sidebar({
         { id: 'image', label: copy.nav.image, icon: <ImageIcon className="h-4 w-4 shrink-0" /> },
         { id: 'video', label: copy.nav.video, icon: <Video className="h-4 w-4 shrink-0" /> },
         { id: 'audio', label: copy.nav.audio, icon: <Mic className="h-4 w-4 shrink-0" /> },
+        { id: 'library', label: copy.nav.library, icon: <FolderOpen className="h-4 w-4 shrink-0" /> },
       ],
     },
     {
       id: 'build',
       label: copy.navGroups.build,
       items: [
+        { id: 'whiteboard', label: copy.nav.whiteboard, icon: <PenTool className="h-4 w-4 shrink-0" /> },
+        { id: 'websites', label: copy.nav.websites, icon: <Globe className="h-4 w-4 shrink-0" /> },
+        { id: 'skills', label: copy.nav.skills, icon: <Puzzle className="h-4 w-4 shrink-0" /> },
         { id: 'knowledge', label: copy.nav.knowledge, icon: <Database className="h-4 w-4 shrink-0" /> },
         { id: 'code', label: copy.nav.code, icon: <Code2 className="h-4 w-4 shrink-0" /> },
         { id: 'github', label: copy.nav.github, icon: <GitBranch className="h-4 w-4 shrink-0" /> },
@@ -170,6 +201,9 @@ export function Sidebar({
       id: 'operations',
       label: copy.navGroups.operations,
       items: [
+        ...(isAdmin ? [{ id: 'admin' as WorkspaceView, label: copy.nav.admin, icon: <ShieldCheck className="h-4 w-4 shrink-0" /> }] : []),
+        { id: 'support', label: copy.nav.support, icon: <HelpCircle className="h-4 w-4 shrink-0" /> },
+        { id: 'account', label: copy.nav.account, icon: <User className="h-4 w-4 shrink-0" /> },
         { id: 'usage', label: copy.nav.usage, icon: <BarChart3 className="h-4 w-4 shrink-0" /> },
         { id: 'settings', label: copy.nav.settings, icon: <Settings className="h-4 w-4 shrink-0" /> },
       ],

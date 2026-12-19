@@ -1,6 +1,6 @@
 {
-  "name": "Remix AI Model Studio",
-  "description": "A focused workspace for working with language models, comparing capabilities, and managing prompts in English and Arabic.",
+  "name": "LUMORA",
+  "description": "Create Anything. Imagine Everything. A global creative workspace for editable design, AI models, media studios, agents, and collaboration.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

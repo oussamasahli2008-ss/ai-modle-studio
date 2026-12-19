@@ -120,6 +120,6 @@ test('conversation helpers derive titles, group by date, filter, and export clea
 
   const json = buildExportPayload([cToday], []);
   const parsed = JSON.parse(json);
-  assert.equal(parsed.application, 'AI Model Studio');
+  assert.equal(parsed.application, 'LUMORA');
   assert.equal(parsed.conversations.length, 1);
 });

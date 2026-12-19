@@ -13,6 +13,9 @@ import {
 import { CopyDictionary, Locale } from '../lib/i18n';
 import { createId } from '../lib/conversations';
 import { ViewHeader } from './ViewHeader';
+import { ImageEditorPanel } from './ImageEditorPanel';
+import { AudioEditorPanel } from './AudioEditorPanel';
+import { VideoEditorPanel } from './VideoEditorPanel';
 
 interface MediaUsageEntry {
   category: 'image' | 'video' | 'audio';
@@ -330,6 +333,7 @@ export function ImageStudioView({
               </div>
             )}
           </section>
+          <ImageEditorPanel />
         </div>
       </div>
     </div>
@@ -549,6 +553,7 @@ export function VideoStudioView({
               })}
             </div>
           )}
+          <VideoEditorPanel />
         </div>
       </div>
     </div>
@@ -890,6 +895,7 @@ export function AudioStudioView({
               </div>
             </div>
           )}
+          <AudioEditorPanel />
         </div>
       </div>
     </div>

@@ -15,6 +15,9 @@ export interface CopyDictionary {
   };
   nav: {
     chat: string;
+    design: string;
+    brands: string;
+    account: string;
     models: string;
     prompts: string;
     agents: string;
@@ -22,6 +25,14 @@ export interface CopyDictionary {
     image: string;
     video: string;
     audio: string;
+    documents: string;
+    presentations: string;
+    whiteboard: string;
+    websites: string;
+    skills: string;
+    library: string;
+    support: string;
+    admin: string;
     knowledge: string;
     code: string;
     github: string;
@@ -214,7 +225,7 @@ export interface CopyDictionary {
 
 export const COPY: Record<Locale, CopyDictionary> = {
   en: {
-    brand: 'AI Model Studio',
+    brand: 'LUMORA',
     navGroups: {
       core: 'Core',
       studios: 'Media Studios',
@@ -224,6 +235,9 @@ export const COPY: Record<Locale, CopyDictionary> = {
     },
     nav: {
       chat: 'Workspace',
+      design: 'Design Studio',
+      brands: 'Brand Kits',
+      account: 'Account',
       models: 'Models & Providers',
       prompts: 'Prompts',
       agents: 'Agents',
@@ -231,6 +245,14 @@ export const COPY: Record<Locale, CopyDictionary> = {
       image: 'Image Studio',
       video: 'Video Studio',
       audio: 'Audio Studio',
+      documents: 'Documents',
+      presentations: 'Presentations',
+      whiteboard: 'Whiteboard',
+      websites: 'Websites',
+      skills: 'Skills',
+      library: 'Media Library',
+      support: 'Help & Support',
+      admin: 'Administration',
       knowledge: 'Knowledge & Memory',
       code: 'Code & Sandbox',
       github: 'GitHub',
@@ -429,7 +451,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     },
   },
   ar: {
-    brand: 'AI Model Studio',
+    brand: 'LUMORA',
     navGroups: {
       core: 'الأساسية',
       studios: 'استوديوهات الوسائط',
@@ -439,6 +461,9 @@ export const COPY: Record<Locale, CopyDictionary> = {
     },
     nav: {
       chat: 'مساحة العمل',
+      design: 'استوديو التصميم',
+      brands: 'هويات العلامات',
+      account: 'الحساب',
       models: 'النماذج والمزوّدون',
       prompts: 'مكتبة التوجيهات',
       agents: 'الوكلاء',
@@ -446,6 +471,14 @@ export const COPY: Record<Locale, CopyDictionary> = {
       image: 'استوديو الصور',
       video: 'استوديو الفيديو',
       audio: 'استوديو الصوت',
+      documents: 'المستندات',
+      presentations: 'العروض التقديمية',
+      whiteboard: 'السبورة البيضاء',
+      websites: 'المواقع الإلكترونية',
+      skills: 'المهارات',
+      library: 'مكتبة الوسائط',
+      support: 'المساعدة والدعم',
+      admin: 'الإدارة',
       knowledge: 'المعرفة والذاكرة',
       code: 'المحرر والبيئة المعزولة',
       github: 'GitHub',
@@ -644,7 +677,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     },
   },
   fr: {
-    brand: 'AI Model Studio',
+    brand: 'LUMORA',
     navGroups: {
       core: 'Principal',
       studios: 'Studios média',
@@ -654,6 +687,9 @@ export const COPY: Record<Locale, CopyDictionary> = {
     },
     nav: {
       chat: 'Espace de travail',
+      design: 'Studio de design',
+      brands: 'Kits de marque',
+      account: 'Compte',
       models: 'Modèles & Fournisseurs',
       prompts: 'Prompts',
       agents: 'Agents',
@@ -661,6 +697,14 @@ export const COPY: Record<Locale, CopyDictionary> = {
       image: 'Studio Image',
       video: 'Studio Vidéo',
       audio: 'Studio Audio',
+      documents: 'Documents',
+      presentations: 'Présentations',
+      whiteboard: 'Tableau blanc',
+      websites: 'Sites web',
+      skills: 'Compétences',
+      library: 'Médiathèque',
+      support: 'Aide & Support',
+      admin: 'Administration',
       knowledge: 'Mémoire & Savoir',
       code: 'Code & Sandbox',
       github: 'GitHub',

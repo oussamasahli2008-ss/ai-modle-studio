@@ -10,16 +10,41 @@ import {
   parseDiscoveredModelsPayload,
 } from './src/lib/providers';
 import {
-  isValidEnvVarName,
+  DESIGN_GENERATION_SYSTEM_INSTRUCTION,
+  createGeneratedDesignDocument,
+  parseDesignGenerationPlan,
+} from './src/lib/designAI';
+import {
   redactHeaders,
   sanitizeHeaderMap,
   validateExternalUrl,
 } from './src/lib/security';
+import { createAccountRouter } from './server/accountRoutes';
+import { createBillingRouter } from './server/billingRoutes';
+import { createSupportRouter } from './server/supportRoutes';
+import { createRecoveryRouter } from './server/recoveryRoutes';
+import { JsonStore } from './server/store';
+import { createCollaborationServer } from './server/collaboration';
+import { getEnvSecret } from './server/secrets';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '127.0.0.1';
+const designGenerationRequests = new Map<string, { count: number; resetAt: number }>();
+
+function isDesignGenerationRateLimited(key: string): boolean {
+  const now = Date.now();
+  const current = designGenerationRequests.get(key);
+  if (!current || current.resetAt <= now) {
+    designGenerationRequests.set(key, { count: 1, resetAt: now + 60_000 });
+    return false;
+  }
+  current.count += 1;
+  if (designGenerationRequests.size > 1000) designGenerationRequests.clear();
+  return current.count > 5;
+}
 
 interface IncomingAttachment {
   name?: string;
@@ -48,13 +73,6 @@ interface ChatRequestBody {
   systemInstruction?: string;
   messages?: IncomingMessage[];
   customProvider?: CustomProviderRequest;
-}
-
-function getEnvSecret(name?: string): string | null {
-  if (!name || !isValidEnvVarName(name)) return null;
-  const val = process.env[name]?.trim();
-  if (!val || val.startsWith('MY_')) return null;
-  return val;
 }
 
 function getClient(): GoogleGenAI | null {
@@ -334,7 +352,17 @@ async function handleCustomProviderChat(
 
 async function startServer() {
   const app = express();
+  const accountStore = new JsonStore(
+    process.env.LUMORA_DATA_FILE
+      ? path.resolve(process.env.LUMORA_DATA_FILE)
+      : path.resolve(__dirname, '.data', 'lumora.json')
+  );
+  app.use('/api/billing/webhook', express.raw({ type: 'application/json' }));
   app.use(express.json({ limit: '20mb' }));
+  app.use('/api', createRecoveryRouter(accountStore));
+  app.use('/api', createAccountRouter(accountStore));
+  app.use('/api/billing', createBillingRouter(accountStore));
+  app.use('/api/support', createSupportRouter(accountStore));
 
   // Health & configured provider flags (booleans only — never returns secrets)
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -597,6 +625,59 @@ async function startServer() {
         status: 502,
         durationMs,
         error: formatted.message,
+      });
+    }
+  });
+
+  app.post('/api/design/generate', async (req: Request, res: Response) => {
+    const body = req.body as { prompt?: string } | undefined;
+    const prompt = (body?.prompt || '').trim().slice(0, 4000);
+    if (!prompt) {
+      res.status(400).json({ error: 'Describe the design you want to create.', code: 'EMPTY_PROMPT' });
+      return;
+    }
+
+    const ai = getClient();
+    if (!ai) {
+      res.status(503).json({
+        error: 'AI design generation requires GEMINI_API_KEY on the server. Add it in Settings > Secrets and try again.',
+        code: 'KEY_MISSING',
+      });
+      return;
+    }
+
+    const rateKey = req.ip || req.socket.remoteAddress || 'unknown';
+    if (isDesignGenerationRateLimited(rateKey)) {
+      res.status(429).json({
+        error: 'Too many design generation requests. Wait a minute and try again.',
+        code: 'RATE_LIMITED',
+      });
+      return;
+    }
+
+    let outputText = '';
+    try {
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        input: `Create an editable LUMORA design from this brief:\n\n${prompt}`,
+        system_instruction: DESIGN_GENERATION_SYSTEM_INSTRUCTION,
+        store: false,
+      }, { timeout: 60_000 });
+      outputText = interaction.output_text || '';
+    } catch (error) {
+      const formatted = formatReadableError(error);
+      res.status(formatted.status).json({ error: formatted.message, code: formatted.code });
+      return;
+    }
+
+    try {
+      const plan = parseDesignGenerationPlan(outputText);
+      const document = createGeneratedDesignDocument(plan);
+      res.json({ ok: true, modelId: 'gemini-helium', document });
+    } catch {
+      res.status(502).json({
+        error: 'The AI response could not be converted into a valid editable design. Please try again.',
+        code: 'INVALID_AI_RESPONSE',
       });
     }
   });
@@ -1051,9 +1132,10 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`AI Model Studio server listening on http://localhost:${PORT}`);
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`LUMORA server listening on http://${HOST}:${PORT}`);
   });
+  createCollaborationServer(server, accountStore);
 }
 
 startServer().catch((err) => {
