@@ -68,7 +68,7 @@ The current document is stored under `lumora_design_document_v1` in browser loca
 
 The Media Library imports individual files, multiple files, and complete folders through file pickers or recursive drag-and-drop. It preserves folder paths, classifies assets, calculates checksums to skip duplicates, supports search/tags/preview/download/delete, and stores assets in IndexedDB (with a localStorage fallback). Files are limited to 30 MB each and are browser-local, not cloud-synchronized.
 
-Image Studio includes a non-destructive local canvas editor for brightness, contrast, saturation, grayscale, blur, rotation, and flipping. Audio Studio includes local decoding, waveform preview, trimming, volume, fade-in/out, and 16-bit PCM WAV export. Original uploads are preserved; AI background removal, generative fill, noise removal, and dubbing still require configured providers.
+Image Studio includes a non-destructive local canvas editor for brightness, contrast, saturation, grayscale, blur, rotation, and flipping. Audio Studio includes local decoding, waveform preview, trimming, volume, fade-in/out, and 16-bit PCM WAV export. Video Studio includes real-time local trimming through MediaRecorder with playback-rate controls and WebM/MP4 output according to browser support. Original uploads are preserved; AI background removal, generative fill, noise removal, dubbing, multi-track editing, and FFmpeg workers still require separate implementations or configured providers.
 
 ### Brand kits and templates
 
@@ -140,7 +140,7 @@ Imported image sources are restricted to HTTPS URLs and safe embedded raster ima
 
 ## Verification
 
-The test suite covers security guards, providers, API hub import/export, knowledge, workflows, usage, localization, conversations, markdown, design and creative document models, all editable templates, brand kits, media imports, image/audio editing, DOCX/PPTX/PDF generation, safe HTML/SVG export, Argon2id, recovery tokens and delivery, atomic storage, account/project/support HTTP flows including CSRF and owner isolation, administrator workflows, two-client collaboration broadcast/conflict handling, and constrained Skills execution.
+The test suite covers security guards, providers, API hub import/export, knowledge, workflows, usage, localization, conversations, markdown, design and creative document models, all editable templates, brand kits, media imports, image/audio/video editing, DOCX/PPTX/PDF generation, safe HTML/SVG export, Argon2id, recovery tokens and delivery, atomic storage, account/project/support HTTP flows including CSRF and owner isolation, administrator workflows, two-client collaboration broadcast/conflict handling, and constrained Skills execution.
 
 ```bash
 npm test

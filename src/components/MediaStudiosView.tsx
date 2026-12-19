@@ -15,6 +15,7 @@ import { createId } from '../lib/conversations';
 import { ViewHeader } from './ViewHeader';
 import { ImageEditorPanel } from './ImageEditorPanel';
 import { AudioEditorPanel } from './AudioEditorPanel';
+import { VideoEditorPanel } from './VideoEditorPanel';
 
 interface MediaUsageEntry {
   category: 'image' | 'video' | 'audio';
@@ -552,6 +553,7 @@ export function VideoStudioView({
               })}
             </div>
           )}
+          <VideoEditorPanel />
         </div>
       </div>
     </div>
