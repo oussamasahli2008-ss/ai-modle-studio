@@ -17,6 +17,7 @@ import {
   Moon,
   PanelLeftClose,
   Pencil,
+  PenTool,
   Plug,
   Plus,
   Search,
@@ -33,6 +34,7 @@ import { CopyDictionary, Locale } from '../lib/i18n';
 
 export type WorkspaceView =
   | 'chat'
+  | 'design'
   | 'models'
   | 'prompts'
   | 'agents'
@@ -82,8 +84,8 @@ export function BrandMark() {
       aria-hidden="true"
       className="shrink-0 text-accent"
     >
-      <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" strokeWidth="1.75" />
-      <path d="M8 15.5V8.5L12 13L16 8.5V15.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 2.5L14.35 9.65L21.5 12L14.35 14.35L12 21.5L9.65 14.35L2.5 12L9.65 9.65L12 2.5Z" fill="currentColor" />
+      <circle cx="18.5" cy="5.5" r="2" fill="currentColor" opacity="0.55" />
     </svg>
   );
 }
@@ -133,6 +135,7 @@ export function Sidebar({
       label: copy.navGroups.core,
       items: [
         { id: 'chat', label: copy.nav.chat, icon: <MessageSquare className="h-4 w-4 shrink-0" /> },
+        { id: 'design', label: copy.nav.design, icon: <PenTool className="h-4 w-4 shrink-0" /> },
         { id: 'models', label: copy.nav.models, icon: <Layers className="h-4 w-4 shrink-0" /> },
         { id: 'prompts', label: copy.nav.prompts, icon: <BookOpen className="h-4 w-4 shrink-0" /> },
         { id: 'agents', label: copy.nav.agents, icon: <Bot className="h-4 w-4 shrink-0" /> },

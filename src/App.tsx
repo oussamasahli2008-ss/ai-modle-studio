@@ -46,6 +46,7 @@ import {
 import { stripSecretFields } from './lib/security';
 import { Sidebar, WorkspaceView } from './components/Sidebar';
 import { ChatWorkspace } from './components/ChatWorkspace';
+import { DesignStudioView } from './components/DesignStudioView';
 import { ModelsView } from './components/ModelsView';
 import { PromptsView } from './components/PromptsView';
 import { SettingsView, WorkspaceProfile } from './components/SettingsView';
@@ -119,7 +120,7 @@ const DEFAULT_BUDGET: BudgetConfig = {
 
 const DEFAULT_PROFILE: WorkspaceProfile = {
   name: 'Workspace Owner',
-  organization: 'AI Model Studio',
+  organization: 'LUMORA',
   role: 'Owner',
   currency: 'USD',
 };
@@ -276,7 +277,7 @@ export default function App() {
     return Array.isArray(loaded) ? loaded : [];
   });
 
-  const [activeView, setActiveView] = useState<WorkspaceView>('chat');
+  const [activeView, setActiveView] = useState<WorkspaceView>('design');
   const [activeConversationId, setActiveConversationId] = useState<string | null>(() => {
     return conversations[0]?.id ?? null;
   });
@@ -1072,7 +1073,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `ai-model-studio-export-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.download = `lumora-export-${new Date().toISOString().slice(0, 10)}.json`;
     anchor.click();
     URL.revokeObjectURL(url);
   }, [conversations, prompts]);
@@ -1193,6 +1194,16 @@ export default function App() {
             unreadNotifications={unreadNotifications}
             onOpenNotifications={() => setNotificationsOpen(true)}
             {...viewNavProps}
+          />
+        )}
+
+        {activeView === 'design' && (
+          <DesignStudioView
+            locale={preferences.locale}
+            copy={copy}
+            sidebarCollapsed={sidebarCollapsed}
+            onExpandSidebar={() => setSidebarCollapsed(false)}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
           />
         )}
 

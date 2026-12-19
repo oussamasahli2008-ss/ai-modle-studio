@@ -15,6 +15,7 @@ export interface CopyDictionary {
   };
   nav: {
     chat: string;
+    design: string;
     models: string;
     prompts: string;
     agents: string;
@@ -214,7 +215,7 @@ export interface CopyDictionary {
 
 export const COPY: Record<Locale, CopyDictionary> = {
   en: {
-    brand: 'AI Model Studio',
+    brand: 'LUMORA',
     navGroups: {
       core: 'Core',
       studios: 'Media Studios',
@@ -224,6 +225,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     },
     nav: {
       chat: 'Workspace',
+      design: 'Design Studio',
       models: 'Models & Providers',
       prompts: 'Prompts',
       agents: 'Agents',
@@ -429,7 +431,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     },
   },
   ar: {
-    brand: 'AI Model Studio',
+    brand: 'LUMORA',
     navGroups: {
       core: 'الأساسية',
       studios: 'استوديوهات الوسائط',
@@ -439,6 +441,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     },
     nav: {
       chat: 'مساحة العمل',
+      design: 'استوديو التصميم',
       models: 'النماذج والمزوّدون',
       prompts: 'مكتبة التوجيهات',
       agents: 'الوكلاء',
@@ -644,7 +647,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     },
   },
   fr: {
-    brand: 'AI Model Studio',
+    brand: 'LUMORA',
     navGroups: {
       core: 'Principal',
       studios: 'Studios média',
@@ -654,6 +657,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     },
     nav: {
       chat: 'Espace de travail',
+      design: 'Studio de design',
       models: 'Modèles & Fournisseurs',
       prompts: 'Prompts',
       agents: 'Agents',

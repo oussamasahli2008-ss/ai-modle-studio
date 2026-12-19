@@ -105,7 +105,7 @@ export function buildDefaultApiConnections(): ApiConnection[] {
       envVarName: '',
       authHeaderName: 'Authorization',
       headers: { 'Content-Type': 'application/json' },
-      defaultBody: JSON.stringify({ source: 'AI Model Studio', check: 'ok' }, null, 2),
+      defaultBody: JSON.stringify({ source: 'LUMORA', check: 'ok' }, null, 2),
       timeoutMs: 10000,
       retries: 0,
       streaming: false,
