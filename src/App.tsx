@@ -47,6 +47,8 @@ import { stripSecretFields } from './lib/security';
 import { Sidebar, WorkspaceView } from './components/Sidebar';
 import { ChatWorkspace } from './components/ChatWorkspace';
 import { DesignStudioView } from './components/DesignStudioView';
+import { AccountView } from './components/AccountView';
+import type { AccountUser } from './lib/account';
 import { ModelsView } from './components/ModelsView';
 import { PromptsView } from './components/PromptsView';
 import { SettingsView, WorkspaceProfile } from './components/SettingsView';
@@ -290,6 +292,8 @@ export default function App() {
 
   const [knowledgeEnabled, setKnowledgeEnabled] = useState(true);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [accountUser, setAccountUser] = useState<AccountUser | null>(null);
+  const [accountCsrfToken, setAccountCsrfToken] = useState('');
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -373,6 +377,24 @@ export default function App() {
       .catch(() => {
         if (active) setServerConfigured(null);
       });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/me')
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as { user?: AccountUser; csrfToken?: string };
+      })
+      .then((data) => {
+        if (!active || !data?.user || !data.csrfToken) return;
+        setAccountUser(data.user);
+        setAccountCsrfToken(data.csrfToken);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -1207,6 +1229,9 @@ export default function App() {
             onExpandSidebar={() => setSidebarCollapsed(false)}
             onOpenMobileMenu={() => setMobileMenuOpen(true)}
             onRecordUsage={recordUsage}
+            accountUser={accountUser}
+            accountCsrfToken={accountCsrfToken}
+            onOpenAccount={() => setActiveView('account')}
           />
         )}
 
@@ -1432,6 +1457,24 @@ export default function App() {
               budgetWarnedRef.current = false;
               setBudget(next);
             }}
+            {...viewNavProps}
+          />
+        )}
+
+        {activeView === 'account' && (
+          <AccountView
+            user={accountUser}
+            csrfToken={accountCsrfToken}
+            onAuthenticated={(user, csrfToken) => {
+              setAccountUser(user);
+              setAccountCsrfToken(csrfToken);
+              pushNotification('info', 'Account connected', user.email, 'account');
+            }}
+            onLogout={() => {
+              setAccountUser(null);
+              setAccountCsrfToken('');
+            }}
+            onOpenDesign={() => setActiveView('design')}
             {...viewNavProps}
           />
         )}

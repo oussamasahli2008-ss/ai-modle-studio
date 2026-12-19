@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-The Express server starts on `http://localhost:3000` and binds to `127.0.0.1` by default for local development. Set `PORT` to use another port.
+The Express server starts on `http://localhost:3000` and binds to `127.0.0.1` by default for local development. Set `PORT` to use another port. Account data is written to `.data/lumora.json` by default; set `LUMORA_DATA_FILE` to use a different local file. The `.data/` directory is git-ignored.
 
 ```bash
 npm run build
@@ -57,6 +57,12 @@ Useful shortcuts when the canvas has focus:
 
 The current document is stored under `lumora_design_document_v1` in browser local storage. Existing workspace storage keys are preserved for compatibility.
 
+### Account and project sync
+
+The Account screen provides real registration, login, session restoration, and logout. Passwords are hashed with Argon2id, session tokens are stored only as hashes, the session cookie is HttpOnly, and state-changing account/project requests require a CSRF token.
+
+Design Studio includes **Save account** and **Open latest** controls. These use owner-scoped project CRUD endpoints under `/api/projects`; they do not claim automatic real-time synchronization. The default JSON file store is an atomic local-development adapter, not PostgreSQL, object storage, or encrypted cloud storage.
+
 ### Existing AI workspace
 
 The previous workspace remains available from the sidebar:
@@ -73,8 +79,9 @@ External AI calls still depend on server-side credentials. The UI reports missin
 
 - React 19 and TypeScript.
 - Vite and Tailwind CSS 4.
-- Express server in `server.ts`.
-- Pure document and workspace logic in `src/lib/`.
+- Express server in `server.ts`, with account routes in `server/accountRoutes.ts`.
+- Argon2id/session helpers in `server/auth.ts` and atomic persistence in `server/store.ts`.
+- Pure document, account, and workspace logic in `src/lib/`.
 - Feature views in `src/components/`.
 - Node test runner through `tsx`.
 
@@ -94,11 +101,13 @@ Imported image sources are restricted to HTTPS URLs and safe embedded raster ima
 - `.env` files are ignored by git; `.env.example` contains placeholders only.
 - Existing SSRF, header redaction, secret stripping, and external URL validation utilities remain in use.
 - Design JSON import validates the document shape and rejects unsupported versions and unsafe image sources.
-- Design Studio storage is local to the browser; it is not a multi-user cloud authentication or sharing system.
+- Browser-local draft storage is separate from account project storage; project reads and writes are scoped to the authenticated owner.
+- Argon2id password hashing, hashed session tokens, HttpOnly session cookies, CSRF checks, authentication rate limits, and account deletion are implemented.
+- The default JSON account store is intended for local development. Production deployment still requires encrypted PostgreSQL/object storage, secret management, secure cookie deployment settings, and a security audit.
 
 ## Verification
 
-The test suite covers security guards, providers, API hub import/export, knowledge, workflows, usage, localization, conversations, markdown, the design document model, design operations, validation, and SVG export.
+The test suite covers security guards, providers, API hub import/export, knowledge, workflows, usage, localization, conversations, markdown, the design document model, design operations, validation, SVG export, Argon2id, atomic storage, and the complete account/project HTTP flow including CSRF and owner isolation.
 
 ```bash
 npm test
@@ -110,7 +119,7 @@ npm run build
 
 The following are not complete in this delivery and must not be inferred from the presence of a screen or roadmap item:
 
-- User accounts, organizations, cloud database storage, and real-time collaboration.
+- Production identity and data infrastructure: email verification, password recovery, passkeys/2FA, encrypted PostgreSQL/object storage, organizations, and real-time collaboration.
 - Native Windows, macOS, Linux, Android, and iOS applications.
 - Full payment, subscription, marketplace, support, and administration systems.
 - Complete cross-provider AI routing and live-provider verification for text-to-design generation.

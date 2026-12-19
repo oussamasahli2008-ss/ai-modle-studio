@@ -28,6 +28,7 @@ import {
   Video,
   Workflow,
   X,
+  User,
 } from 'lucide-react';
 import { Conversation, groupConversationsByDate, filterConversations } from '../lib/conversations';
 import { CopyDictionary, Locale } from '../lib/i18n';
@@ -35,6 +36,7 @@ import { CopyDictionary, Locale } from '../lib/i18n';
 export type WorkspaceView =
   | 'chat'
   | 'design'
+  | 'account'
   | 'models'
   | 'prompts'
   | 'agents'
@@ -173,6 +175,7 @@ export function Sidebar({
       id: 'operations',
       label: copy.navGroups.operations,
       items: [
+        { id: 'account', label: copy.nav.account, icon: <User className="h-4 w-4 shrink-0" /> },
         { id: 'usage', label: copy.nav.usage, icon: <BarChart3 className="h-4 w-4 shrink-0" /> },
         { id: 'settings', label: copy.nav.settings, icon: <Settings className="h-4 w-4 shrink-0" /> },
       ],

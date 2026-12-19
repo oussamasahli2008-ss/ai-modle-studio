@@ -16,6 +16,7 @@ export interface CopyDictionary {
   nav: {
     chat: string;
     design: string;
+    account: string;
     models: string;
     prompts: string;
     agents: string;
@@ -226,6 +227,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     nav: {
       chat: 'Workspace',
       design: 'Design Studio',
+      account: 'Account',
       models: 'Models & Providers',
       prompts: 'Prompts',
       agents: 'Agents',
@@ -442,6 +444,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     nav: {
       chat: 'مساحة العمل',
       design: 'استوديو التصميم',
+      account: 'الحساب',
       models: 'النماذج والمزوّدون',
       prompts: 'مكتبة التوجيهات',
       agents: 'الوكلاء',
@@ -658,6 +661,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     nav: {
       chat: 'Espace de travail',
       design: 'Studio de design',
+      account: 'Compte',
       models: 'Modèles & Fournisseurs',
       prompts: 'Prompts',
       agents: 'Agents',

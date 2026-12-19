@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ChevronsDown,
   ChevronsUp,
+  Cloud,
   Copy,
   Download,
   Eye,
@@ -23,6 +24,7 @@ import {
   Undo2,
   Upload,
 } from 'lucide-react';
+import type { AccountProject, AccountProjectSummary, AccountUser } from '../lib/account';
 import { CopyDictionary, Locale } from '../lib/i18n';
 import {
   DESIGN_TEMPLATES,
@@ -75,6 +77,9 @@ interface DesignStudioViewProps {
     ok: boolean;
     error?: string;
   }) => void;
+  accountUser: AccountUser | null;
+  accountCsrfToken: string;
+  onOpenAccount: () => void;
 }
 
 interface EditorState {
@@ -429,6 +434,9 @@ export function DesignStudioView({
   onExpandSidebar,
   onOpenMobileMenu,
   onRecordUsage,
+  accountUser,
+  accountCsrfToken,
+  onOpenAccount,
 }: DesignStudioViewProps) {
   const [state, dispatch] = useReducer(editorReducer, undefined, createInitialEditorState);
   const [activePageId, setActivePageId] = useState(() => state.document.pages[0].id);
@@ -439,6 +447,8 @@ export function DesignStudioView({
   const [zoom, setZoom] = useState(0.65);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
+  const [remoteProjectId, setRemoteProjectId] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'saving' | 'loading' | 'saved' | 'error'>('idle');
   const [notice, setNotice] = useState('');
   const imageInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -476,6 +486,11 @@ export function DesignStudioView({
       setActivePageId(document.pages[0].id);
     }
   }, [document.pages, activePageId]);
+
+  useEffect(() => {
+    setRemoteProjectId(null);
+    setSyncStatus('idle');
+  }, [accountUser?.id]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -745,6 +760,67 @@ export function DesignStudioView({
     setSelectedElementId(null);
   }, [activePage.id, commit, document.pages]);
 
+  const saveRemote = useCallback(async () => {
+    if (!accountUser) {
+      onOpenAccount();
+      return;
+    }
+    setSyncStatus('saving');
+    try {
+      const response = await fetch(remoteProjectId ? `/api/projects/${remoteProjectId}` : '/api/projects', {
+        method: remoteProjectId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-csrf-token': accountCsrfToken },
+        body: JSON.stringify({ name: document.name, document }),
+      });
+      const data = (await response.json().catch(() => ({}))) as Partial<AccountProject> & { error?: string };
+      if (!response.ok || !data.id || !data.document) {
+        throw new Error(data.error || `Could not save the project (${response.status}).`);
+      }
+      validateDesignDocument(data.document);
+      setRemoteProjectId(data.id);
+      setSyncStatus('saved');
+      setNotice('Project saved to your account.');
+    } catch (error) {
+      setSyncStatus('error');
+      setNotice(error instanceof Error ? error.message : 'Could not save to your account.');
+    }
+  }, [accountCsrfToken, accountUser, document, onOpenAccount, remoteProjectId]);
+
+  const loadRemote = useCallback(async () => {
+    if (!accountUser) {
+      onOpenAccount();
+      return;
+    }
+    setSyncStatus('loading');
+    try {
+      const listResponse = await fetch('/api/projects');
+      const listData = (await listResponse.json().catch(() => ({}))) as {
+        projects?: AccountProjectSummary[];
+        error?: string;
+      };
+      if (!listResponse.ok) throw new Error(listData.error || 'Could not load account projects.');
+      const latest = listData.projects?.[0];
+      if (!latest) {
+        setSyncStatus('idle');
+        setNotice('No saved account projects yet. Use Save account first.');
+        return;
+      }
+      const response = await fetch(`/api/projects/${latest.id}`);
+      const data = (await response.json().catch(() => ({}))) as Partial<AccountProject> & { error?: string };
+      if (!response.ok || !data.document) throw new Error(data.error || 'Could not open the latest project.');
+      const next = validateDesignDocument(data.document);
+      dispatch({ type: 'replace', document: next });
+      setRemoteProjectId(data.id || latest.id);
+      setActivePageId(next.pages[0].id);
+      setSelectedElementId(null);
+      setSyncStatus('saved');
+      setNotice(`Opened ${data.name || latest.name} from your account.`);
+    } catch (error) {
+      setSyncStatus('error');
+      setNotice(error instanceof Error ? error.message : 'Could not open your account project.');
+    }
+  }, [accountUser, onOpenAccount]);
+
   const layerItems = useMemo(
     () => [...activePage.elements].reverse(),
     [activePage.elements]
@@ -911,6 +987,14 @@ export function DesignStudioView({
           className="h-8 min-w-40 max-w-64 flex-1 rounded-md border border-transparent bg-transparent px-2 text-[13px] font-medium text-ink hover:border-line focus:border-accent focus:bg-canvas"
         />
         <span className="shrink-0 text-[10.5px] text-ink-muted">{saveStatus === 'saved' ? 'Saved locally' : saveStatus === 'saving' ? 'Saving…' : 'Not saved'}</span>
+        <button type="button" onClick={saveRemote} disabled={syncStatus === 'saving'} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line px-2 text-[11px] text-ink-secondary hover:bg-hover disabled:opacity-50">
+          <Cloud className="h-3.5 w-3.5" />
+          {syncStatus === 'saving' ? 'Saving…' : accountUser ? 'Save account' : 'Sign in to sync'}
+        </button>
+        <button type="button" onClick={loadRemote} disabled={syncStatus === 'loading'} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line px-2 text-[11px] text-ink-secondary hover:bg-hover disabled:opacity-50">
+          <Download className="h-3.5 w-3.5" />
+          {syncStatus === 'loading' ? 'Opening…' : 'Open latest'}
+        </button>
         <div className="mx-1 h-5 w-px shrink-0 bg-line" />
         <button type="button" onClick={() => dispatch({ type: 'undo' })} disabled={!canUndo} className="rounded-md p-1.5 text-ink-secondary hover:bg-hover disabled:opacity-30" aria-label="Undo"><Undo2 className="h-4 w-4" /></button>
         <button type="button" onClick={() => dispatch({ type: 'redo' })} disabled={!canRedo} className="rounded-md p-1.5 text-ink-secondary hover:bg-hover disabled:opacity-30" aria-label="Redo"><Redo2 className="h-4 w-4" /></button>

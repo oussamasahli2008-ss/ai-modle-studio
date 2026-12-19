@@ -20,6 +20,8 @@ import {
   sanitizeHeaderMap,
   validateExternalUrl,
 } from './src/lib/security';
+import { createAccountRouter } from './server/accountRoutes';
+import { JsonStore } from './server/store';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -354,6 +356,12 @@ async function handleCustomProviderChat(
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '20mb' }));
+  const accountStore = new JsonStore(
+    process.env.LUMORA_DATA_FILE
+      ? path.resolve(process.env.LUMORA_DATA_FILE)
+      : path.resolve(__dirname, '.data', 'lumora.json')
+  );
+  app.use('/api', createAccountRouter(accountStore));
 
   // Health & configured provider flags (booleans only — never returns secrets)
   app.get('/api/health', (_req: Request, res: Response) => {
