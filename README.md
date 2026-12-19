@@ -39,6 +39,8 @@ The Design Studio is the default workspace. It provides:
 - Command-style undo/redo history with a bounded history stack.
 - Browser-local autosave and JSON backup/import.
 - Standalone SVG and PNG export for the current page. PNG export reports a clear fallback when external images restrict canvas access.
+- Direct PDF export for supported vector shapes and Latin text, plus a browser **Print / Save as PDF** fallback for images, RTL text, opacity, and rotation. The fallback includes every design page rather than silently dropping content.
+- Twelve editable starting points covering social posts, Stories, thumbnails, business cards, flyers, resumes, certificates, infographics, logo lockups, presentations, Arabic posters, and blank canvases.
 - Editable social, Arabic RTL, presentation, and blank templates.
 - Block-based Documents with Markdown/HTML export.
 - Editable Presentations with presenter mode and HTML/JSON export.
@@ -62,6 +64,16 @@ Useful shortcuts when the canvas has focus:
 
 The current document is stored under `lumora_design_document_v1` in browser local storage. Existing workspace storage keys are preserved for compatibility.
 
+### Media library and local editors
+
+The Media Library imports individual files, multiple files, and complete folders through file pickers or recursive drag-and-drop. It preserves folder paths, classifies assets, calculates checksums to skip duplicates, supports search/tags/preview/download/delete, and stores assets in IndexedDB (with a localStorage fallback). Files are limited to 30 MB each and are browser-local, not cloud-synchronized.
+
+Image Studio includes a non-destructive local canvas editor for brightness, contrast, saturation, grayscale, blur, rotation, and flipping. Audio Studio includes local decoding, waveform preview, trimming, volume, fade-in/out, and 16-bit PCM WAV export. Original uploads are preserved; AI background removal, generative fill, noise removal, and dubbing still require configured providers.
+
+### Brand kits and templates
+
+Brand Kits let users create, edit, activate, import, and export multiple brand identities with colors, fonts, and logos. **Design Studio → Page settings → Apply active brand kit** applies the identity to editable text, shapes, backgrounds, and a Brand logo layer. Template documents remain fully editable JSON/design documents.
+
 ### Account and project sync
 
 The Account screen provides real registration, login, session restoration, and logout. Passwords are hashed with Argon2id, session tokens are stored only as hashes, the session cookie is HttpOnly, and state-changing account/project requests require a CSRF token.
@@ -71,6 +83,10 @@ Design Studio includes **Save account** and **Open latest** controls. These use 
 The Account screen also includes a subscription panel with Free, Pro, Team, Business, and Enterprise plan information. Stripe Checkout and the customer portal are available only when `STRIPE_SECRET_KEY` and a valid public `APP_URL` are configured on the server. Signed Stripe webhooks update subscriptions; `STRIPE_WEBHOOK_SECRET` is required. Set `ALLOW_MANUAL_PLAN_CHANGES=true` only for local development when manual plan activation without payment is wanted. Enterprise plans remain custom agreements. No live Stripe request is made by the test suite.
 
 Set `ADMIN_EMAIL` to the email of an administrator account to enable the admin overview. Other accounts receive a forbidden response from the admin API.
+
+Password recovery and email verification use random, hashed, single-use tokens with expiration. `POST /api/auth/forgot-password` and `POST /api/auth/reset-password` implement recovery; authenticated users can request verification and consume it at `/api/auth/verify-email`. Configure `AUTH_EMAIL_WEBHOOK_URL` (and optionally `AUTH_EMAIL_WEBHOOK_TOKEN`) for server-side delivery, plus a public `APP_URL`. The webhook receives `{type, email, token, url}` and must be a public HTTPS endpoint. `ALLOW_DEV_AUTH_EMAIL=true` is restricted to local development and returns a `devUrl`; production recovery responses are generic to avoid account enumeration. Resetting a password invalidates existing sessions.
+
+The Help & Support workspace provides searchable approved articles, owner-scoped ticket creation/history/replies, and an administrator ticket queue with status/priority updates. Tickets and messages are stored in the same development JSON adapter and require authentication and CSRF protection for mutations.
 
 **Collaborate** opens an authenticated WebSocket room for a saved project. It provides presence, validated document broadcasts, persistence, and stale-update conflict responses using a last-write-wins policy. It is not yet a CRDT/operational-transform collaboration engine or a horizontally scaled presence service.
 
@@ -94,7 +110,7 @@ External AI calls still depend on server-side credentials. The UI reports missin
 
 - React 19 and TypeScript.
 - Vite and Tailwind CSS 4.
-- Express server in `server.ts`, with account routes in `server/accountRoutes.ts` and billing routes in `server/billingRoutes.ts`.
+- Express server in `server.ts`, with account/recovery routes in `server/accountRoutes.ts` and `server/recoveryRoutes.ts`, billing routes in `server/billingRoutes.ts`, and support routes in `server/supportRoutes.ts`.
 - Argon2id/session helpers in `server/auth.ts`, atomic persistence in `server/store.ts`, and authenticated collaboration rooms in `server/collaboration.ts`.
 - Pure design, creative document, account, and workspace logic in `src/lib/`.
 - Feature views in `src/components/`.
@@ -106,7 +122,7 @@ The design model is in `src/lib/design.ts`. The editor is in `src/components/Des
 
 Design documents use `version: 1`. A document contains pages; each page contains an ordered element array. Element order is render order, from bottom to top.
 
-Export JSON to preserve the complete editable document. Export SVG to produce a standalone rendering of one page. SVG export does not claim to preserve every future editor feature, and PNG, PDF, PPTX, MP4, and native project formats are not currently implemented by Design Studio.
+Export JSON to preserve the complete editable document. Export SVG to produce a standalone rendering of one page. Design Studio also exports PNG and direct PDF for supported vector/Latin content; images, RTL text, opacity, and rotation use the explicit browser Print / PDF fallback. Documents export Markdown, HTML, DOCX, and PDF; presentations export HTML, JSON, PPTX, and PDF. Direct PDF uses built-in Helvetica fonts and does not embed arbitrary fonts or raster images. MP4 and native project formats are not currently implemented by Design Studio.
 
 Imported image sources are restricted to HTTPS URLs and safe embedded raster image data URLs. XML text is escaped during SVG export.
 
@@ -124,7 +140,7 @@ Imported image sources are restricted to HTTPS URLs and safe embedded raster ima
 
 ## Verification
 
-The test suite covers security guards, providers, API hub import/export, knowledge, workflows, usage, localization, conversations, markdown, design and creative document models, safe HTML/SVG export, Argon2id, atomic storage, account/project HTTP flows including CSRF and owner isolation, two-client collaboration broadcast/conflict handling, and constrained Skills execution.
+The test suite covers security guards, providers, API hub import/export, knowledge, workflows, usage, localization, conversations, markdown, design and creative document models, all editable templates, brand kits, media imports, image/audio editing, DOCX/PPTX/PDF generation, safe HTML/SVG export, Argon2id, recovery tokens and delivery, atomic storage, account/project/support HTTP flows including CSRF and owner isolation, administrator workflows, two-client collaboration broadcast/conflict handling, and constrained Skills execution.
 
 ```bash
 npm test
@@ -136,12 +152,12 @@ npm run build
 
 The following are not complete in this delivery and must not be inferred from the presence of a screen or roadmap item:
 
-- Production identity and data infrastructure: email verification, password recovery, passkeys/2FA, encrypted PostgreSQL/object storage, organizations, and scaled CRDT collaboration.
+- Production identity and data infrastructure: passkeys/2FA, social login, encrypted PostgreSQL/object storage, organizations, and scaled CRDT collaboration. Recovery/verification delivery still requires a configured provider.
 - Native Windows, macOS, Linux, Android, and iOS applications.
-- Full payment, subscription, marketplace, support, and administration systems.
-- Complete cross-provider AI routing and live-provider verification for text-to-design generation.
-- Professional non-destructive image editing, multi-track video editing, and FFmpeg worker pipelines.
-- PNG/PDF/PPTX/DOCX export, print production, publishing, and custom domains.
+- Full marketplace revenue sharing, publishing, custom domains, and production payment operations with live Stripe verification.
+- Complete cross-provider AI routing and live-provider verification for text, image, video, and audio generation.
+- Multi-track video editing and FFmpeg worker pipelines; local image/audio editors do not claim AI restoration or generative editing.
+- Direct PDF font/image embedding and print-production workflows remain limited; use the documented browser print fallback for complex designs.
 - Comprehensive cross-browser, mobile, accessibility, and security audits.
 
 The long-term target remains a modular creative ecosystem spanning design, AI, media, collaboration, automation, and developer tooling. New work should extend the existing modules and preserve the passing baseline rather than replacing working features with mockups.

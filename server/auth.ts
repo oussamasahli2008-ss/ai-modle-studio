@@ -60,6 +60,7 @@ export function toAccountUser(user: StoredUser): AccountUser {
     name: user.name,
     email: user.email,
     role: getUserRole(user),
+    emailVerified: user.emailVerified === true,
     createdAt: user.createdAt,
   };
 }

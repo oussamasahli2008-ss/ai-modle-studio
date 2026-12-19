@@ -4,6 +4,7 @@ import type { AccountUser } from '../lib/account';
 import { CopyDictionary, Locale } from '../lib/i18n';
 import { ViewHeader } from './ViewHeader';
 import { BillingPanel } from './BillingPanel';
+import { RecoveryPanel } from './RecoveryPanel';
 
 interface AccountViewProps {
   locale: Locale;
@@ -125,8 +126,10 @@ export function AccountView({
               {error && <p className="text-[12px] text-status-err">{error}</p>}
             </section>
             <BillingPanel user={user} csrfToken={csrfToken} />
+            <RecoveryPanel user={user} csrfToken={csrfToken} onAuthenticated={onAuthenticated} />
             </div>
           ) : (
+            <div className="space-y-5">
             <section className="space-y-5 rounded-xl border border-line bg-surface p-6 surface-shadow">
               <div>
                 <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -170,6 +173,8 @@ export function AccountView({
                 Passwords use Argon2id. Sessions use HttpOnly cookies and CSRF protection. The current file-backed store is a local development adapter, not PostgreSQL or encrypted cloud storage.
               </p>
             </section>
+            <RecoveryPanel user={user} csrfToken={csrfToken} onAuthenticated={onAuthenticated} />
+            </div>
           )}
         </div>
       </div>

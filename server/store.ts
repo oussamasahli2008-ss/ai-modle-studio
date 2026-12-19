@@ -1,12 +1,14 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { DesignDocument } from '../src/lib/design';
+import type { SupportTicket } from '../src/lib/support';
 
 export interface StoredUser {
   id: string;
   name: string;
   email: string;
   passwordHash: string;
+  emailVerified?: boolean;
   role?: 'user' | 'admin';
   stripeCustomerId?: string;
   createdAt: number;
@@ -20,6 +22,16 @@ export interface StoredSession {
   csrfHash: string;
   createdAt: number;
   expiresAt: number;
+}
+
+export interface StoredAuthToken {
+  id: string;
+  userId: string;
+  type: 'email_verification' | 'password_reset';
+  tokenHash: string;
+  createdAt: number;
+  expiresAt: number;
+  usedAt?: number;
 }
 
 export interface StoredProject {
@@ -45,12 +57,14 @@ export interface StoredSubscription {
 export interface StoreData {
   users: StoredUser[];
   sessions: StoredSession[];
+  authTokens: StoredAuthToken[];
   projects: StoredProject[];
   subscriptions: StoredSubscription[];
+  supportTickets: SupportTicket[];
 }
 
 function emptyData(): StoreData {
-  return { users: [], sessions: [], projects: [], subscriptions: [] };
+  return { users: [], sessions: [], authTokens: [], projects: [], subscriptions: [], supportTickets: [] };
 }
 
 function isStoreData(value: unknown): value is StoreData {
@@ -59,8 +73,10 @@ function isStoreData(value: unknown): value is StoreData {
   return (
     Array.isArray(data.users) &&
     Array.isArray(data.sessions) &&
+    (data.authTokens === undefined || Array.isArray(data.authTokens)) &&
     Array.isArray(data.projects) &&
-    (data.subscriptions === undefined || Array.isArray(data.subscriptions))
+    (data.subscriptions === undefined || Array.isArray(data.subscriptions)) &&
+    (data.supportTickets === undefined || Array.isArray(data.supportTickets))
   );
 }
 
@@ -77,7 +93,7 @@ export class JsonStore {
       const raw = await fs.readFile(this.filePath, 'utf8');
       const parsed: unknown = JSON.parse(raw);
       if (!isStoreData(parsed)) throw new Error('Account data file is corrupt.');
-      return { ...parsed, subscriptions: parsed.subscriptions ?? [] };
+      return { ...parsed, authTokens: parsed.authTokens ?? [], subscriptions: parsed.subscriptions ?? [], supportTickets: parsed.supportTickets ?? [] };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyData();
       throw error;

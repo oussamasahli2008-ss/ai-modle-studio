@@ -110,6 +110,78 @@ export const DESIGN_TEMPLATES: DesignTemplateInfo[] = [
     accent: '#8bd3ff',
   },
   {
+    id: 'instagram-story',
+    name: 'Instagram story',
+    description: 'A vertical editable story layout for launches and campaigns.',
+    category: 'Social',
+    width: 1080,
+    height: 1920,
+    accent: '#f2b84b',
+  },
+  {
+    id: 'youtube-thumbnail',
+    name: 'YouTube thumbnail',
+    description: 'A high-contrast editable thumbnail with a clear focal point.',
+    category: 'Social',
+    width: 1280,
+    height: 720,
+    accent: '#8bd3ff',
+  },
+  {
+    id: 'business-card',
+    name: 'Business card',
+    description: 'A printable editable card for contact and brand details.',
+    category: 'Business',
+    width: 1050,
+    height: 600,
+    accent: '#d7ff6f',
+  },
+  {
+    id: 'flyer',
+    name: 'Event flyer',
+    description: 'A flexible editable flyer for events and promotions.',
+    category: 'Marketing',
+    width: 1240,
+    height: 1754,
+    accent: '#e78a8a',
+  },
+  {
+    id: 'resume',
+    name: 'Professional resume',
+    description: 'An editable resume structure for experience and education.',
+    category: 'Documents',
+    width: 1240,
+    height: 1754,
+    accent: '#8bc8a5',
+  },
+  {
+    id: 'certificate',
+    name: 'Certificate',
+    description: 'A formal editable certificate with room for recipient details.',
+    category: 'Education',
+    width: 1600,
+    height: 1131,
+    accent: '#f2b84b',
+  },
+  {
+    id: 'infographic',
+    name: 'Infographic',
+    description: 'An editable editorial layout for data and key messages.',
+    category: 'Education',
+    width: 1080,
+    height: 1350,
+    accent: '#8bd3ff',
+  },
+  {
+    id: 'logo',
+    name: 'Logo lockup',
+    description: 'An editable brand mark and wordmark starting point.',
+    category: 'Branding',
+    width: 1080,
+    height: 1080,
+    accent: '#5b4bdb',
+  },
+  {
     id: 'blank',
     name: 'Blank canvas',
     description: 'Start with an empty artboard and add your own layers.',
@@ -224,8 +296,110 @@ export function createBlankDocument(name = 'Untitled LUMORA design'): DesignDocu
   };
 }
 
+function createGenericTemplateDocument(template: DesignTemplateInfo): DesignDocument {
+  const now = Date.now();
+  const x = (ratio: number) => Math.round(template.width * ratio);
+  const y = (ratio: number) => Math.round(template.height * ratio);
+  const headlines: Record<string, string> = {
+    'instagram-story': 'Your story\nstarts here.',
+    'youtube-thumbnail': 'Watch what\ncomes next.',
+    'business-card': 'Let’s create\nsomething great.',
+    'flyer': 'Make it\nunmissable.',
+    'resume': 'Your experience,\nclearly told.',
+    'certificate': 'Certificate\nof achievement',
+    'infographic': 'Ideas, data,\nand direction.',
+    'logo': 'Your brand,\nin focus.',
+  };
+  const isCard = template.id === 'business-card';
+  const isCertificate = template.id === 'certificate';
+  return {
+    version: DESIGN_DOCUMENT_VERSION,
+    id: createDesignId('doc'),
+    name: template.name,
+    createdAt: now,
+    updatedAt: now,
+    pages: [createPage({
+      name: template.name,
+      width: template.width,
+      height: template.height,
+      background: isCertificate ? '#171715' : '#f7f4ee',
+      elements: [
+        createShapeElement({
+          name: 'Accent header',
+          shape: 'rectangle',
+          x: 0,
+          y: 0,
+          width: template.width,
+          height: Math.max(18, y(0.075)),
+          fill: template.accent,
+          radius: 0,
+        }),
+        createTextElement({
+          name: 'Eyebrow',
+          text: template.category.toUpperCase(),
+          x: x(0.08),
+          y: y(0.14),
+          width: x(0.7),
+          height: y(0.045),
+          fontSize: Math.max(18, template.width * 0.022),
+          fontWeight: 700,
+          letterSpacing: 3,
+          color: isCertificate ? template.accent : '#1a4d4e',
+        }),
+        createTextElement({
+          name: 'Headline',
+          text: headlines[template.id] || 'Create anything.',
+          x: x(0.08),
+          y: y(0.25),
+          width: x(0.82),
+          height: y(0.25),
+          fontSize: Math.max(42, template.width * (isCard ? 0.065 : 0.075)),
+          fontWeight: 700,
+          lineHeight: 1.08,
+          color: isCertificate ? '#f7f4ee' : '#171715',
+        }),
+        createTextElement({
+          name: 'Description',
+          text: isCertificate ? 'Presented to a remarkable creator for outstanding work.' : 'Replace this editable text with your message, details, and call to action.',
+          x: x(0.08),
+          y: y(0.58),
+          width: x(0.72),
+          height: y(0.12),
+          fontSize: Math.max(20, template.width * 0.027),
+          lineHeight: 1.35,
+          color: isCertificate ? '#d7ff6f' : '#4e4e48',
+        }),
+        createShapeElement({
+          name: 'Content card',
+          shape: 'rectangle',
+          x: x(0.08),
+          y: y(0.76),
+          width: x(0.84),
+          height: y(0.12),
+          fill: isCertificate ? '#1a4d4e' : template.accent,
+          radius: Math.min(28, template.width * 0.025),
+        }),
+        createTextElement({
+          name: 'Call to action',
+          text: isCertificate ? 'AUTHORIZED SIGNATURE  /  DATE' : 'EDIT THIS TEXT  →  MAKE IT YOURS',
+          x: x(0.12),
+          y: y(0.80),
+          width: x(0.76),
+          height: y(0.055),
+          fontSize: Math.max(16, template.width * 0.021),
+          fontWeight: 700,
+          letterSpacing: 1,
+          color: isCertificate ? '#f7f4ee' : '#171715',
+        }),
+      ],
+    })],
+  };
+}
+
 export function createTemplateDocument(templateId: string): DesignDocument {
   if (templateId === 'blank') return createBlankDocument('Untitled LUMORA design');
+  const genericTemplate = DESIGN_TEMPLATES.find((template) => template.id === templateId);
+  if (genericTemplate && !['social-post', 'arabic-poster', 'presentation'].includes(templateId)) return createGenericTemplateDocument(genericTemplate);
 
   if (templateId === 'arabic-poster') {
     const now = Date.now();

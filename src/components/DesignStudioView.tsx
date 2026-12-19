@@ -60,6 +60,7 @@ import {
 import { ViewHeader } from './ViewHeader';
 import { downloadBytes, printHtml } from './creativeShared';
 import { createDesignPdf } from '../lib/pdfExport';
+import { applyBrandKit, loadActiveBrandKit } from '../lib/brand';
 
 const STORAGE_KEY = 'lumora_design_document_v1';
 const MAX_HISTORY = 60;
@@ -1149,6 +1150,7 @@ export function DesignStudioView({
         <NumberField label="Height" value={activePage.height} min={1} onChange={(height) => commit((current) => updatePage(current, activePage.id, { height }))} />
       </div>
       <ColorField label="Background" value={activePage.background} onChange={(background) => commit((current) => updatePage(current, activePage.id, { background }))} />
+      <button type="button" onClick={() => { const kit = loadActiveBrandKit(); if (!kit) { setNotice('Create and activate a brand kit first.'); return; } commit((current) => applyBrandKit(current, kit)); setNotice(`Applied ${kit.name} to the editable document.`); }} className="inline-flex h-9 w-full items-center justify-center rounded-md bg-accent px-3 text-[11.5px] font-medium text-accent-ink hover:bg-accent-hover">Apply active brand kit</button>
       <div className="rounded-lg border border-line bg-subtle p-3 text-[11px] leading-relaxed text-ink-muted">
         {activePage.elements.length} editable layer{activePage.elements.length === 1 ? '' : 's'} on this page. Changes are saved in this browser automatically.
       </div>

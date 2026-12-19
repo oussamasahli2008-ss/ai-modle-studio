@@ -16,6 +16,7 @@ export interface CopyDictionary {
   nav: {
     chat: string;
     design: string;
+    brands: string;
     account: string;
     models: string;
     prompts: string;
@@ -30,6 +31,7 @@ export interface CopyDictionary {
     websites: string;
     skills: string;
     library: string;
+    support: string;
     admin: string;
     knowledge: string;
     code: string;
@@ -234,6 +236,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     nav: {
       chat: 'Workspace',
       design: 'Design Studio',
+      brands: 'Brand Kits',
       account: 'Account',
       models: 'Models & Providers',
       prompts: 'Prompts',
@@ -248,6 +251,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
       websites: 'Websites',
       skills: 'Skills',
       library: 'Media Library',
+      support: 'Help & Support',
       admin: 'Administration',
       knowledge: 'Knowledge & Memory',
       code: 'Code & Sandbox',
@@ -458,6 +462,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     nav: {
       chat: 'مساحة العمل',
       design: 'استوديو التصميم',
+      brands: 'هويات العلامات',
       account: 'الحساب',
       models: 'النماذج والمزوّدون',
       prompts: 'مكتبة التوجيهات',
@@ -472,6 +477,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
       websites: 'المواقع الإلكترونية',
       skills: 'المهارات',
       library: 'مكتبة الوسائط',
+      support: 'المساعدة والدعم',
       admin: 'الإدارة',
       knowledge: 'المعرفة والذاكرة',
       code: 'المحرر والبيئة المعزولة',
@@ -682,6 +688,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
     nav: {
       chat: 'Espace de travail',
       design: 'Studio de design',
+      brands: 'Kits de marque',
       account: 'Compte',
       models: 'Modèles & Fournisseurs',
       prompts: 'Prompts',
@@ -696,6 +703,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
       websites: 'Sites web',
       skills: 'Compétences',
       library: 'Médiathèque',
+      support: 'Aide & Support',
       admin: 'Administration',
       knowledge: 'Mémoire & Savoir',
       code: 'Code & Sandbox',

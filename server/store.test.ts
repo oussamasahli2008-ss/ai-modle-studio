@@ -12,7 +12,7 @@ test('JSON store persists updates atomically and recovers from missing files', a
   const filePath = path.join(directory, 'nested', 'data.json');
   const store = new JsonStore(filePath);
 
-  assert.deepEqual(await store.readData(), { users: [], sessions: [], projects: [], subscriptions: [] });
+  assert.deepEqual(await store.readData(), { users: [], sessions: [], authTokens: [], projects: [], subscriptions: [], supportTickets: [] });
   await store.update((data) => {
     data.users.push({
       id: 'user-1',

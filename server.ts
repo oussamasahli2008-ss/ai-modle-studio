@@ -21,6 +21,8 @@ import {
 } from './src/lib/security';
 import { createAccountRouter } from './server/accountRoutes';
 import { createBillingRouter } from './server/billingRoutes';
+import { createSupportRouter } from './server/supportRoutes';
+import { createRecoveryRouter } from './server/recoveryRoutes';
 import { JsonStore } from './server/store';
 import { createCollaborationServer } from './server/collaboration';
 import { getEnvSecret } from './server/secrets';
@@ -357,8 +359,10 @@ async function startServer() {
   );
   app.use('/api/billing/webhook', express.raw({ type: 'application/json' }));
   app.use(express.json({ limit: '20mb' }));
+  app.use('/api', createRecoveryRouter(accountStore));
   app.use('/api', createAccountRouter(accountStore));
   app.use('/api/billing', createBillingRouter(accountStore));
+  app.use('/api/support', createSupportRouter(accountStore));
 
   // Health & configured provider flags (booleans only — never returns secrets)
   app.get('/api/health', (_req: Request, res: Response) => {

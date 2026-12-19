@@ -198,6 +198,7 @@ export function createAccountRouter(store: JsonStore): Router {
         name,
         email,
         passwordHash: await hashPassword(password),
+        emailVerified: false,
         role: email === process.env.ADMIN_EMAIL?.trim().toLowerCase() ? 'admin' : 'user',
         createdAt: now,
         updatedAt: now,
@@ -280,6 +281,7 @@ export function createAccountRouter(store: JsonStore): Router {
     await store.update((data) => {
       data.users = data.users.filter((user) => user.id !== context.user.id);
       data.sessions = data.sessions.filter((session) => session.userId !== context.user.id);
+      data.authTokens = data.authTokens.filter((token) => token.userId !== context.user.id);
       data.projects = data.projects.filter((project) => project.userId !== context.user.id);
     });
     clearSessionCookies(res);

@@ -13,12 +13,14 @@ import {
   Gauge,
   GitBranch,
   Globe,
+  HelpCircle,
   Image as ImageIcon,
   Layers,
   MessageSquare,
   Mic,
   Moon,
   PanelLeftClose,
+  Palette,
   Presentation,
   Pencil,
   PenTool,
@@ -42,6 +44,7 @@ import { CopyDictionary, Locale } from '../lib/i18n';
 export type WorkspaceView =
   | 'chat'
   | 'design'
+  | 'brands'
   | 'account'
   | 'documents'
   | 'presentations'
@@ -57,6 +60,7 @@ export type WorkspaceView =
   | 'video'
   | 'audio'
   | 'library'
+  | 'support'
   | 'knowledge'
   | 'code'
   | 'github'
@@ -153,6 +157,7 @@ export function Sidebar({
       items: [
         { id: 'chat', label: copy.nav.chat, icon: <MessageSquare className="h-4 w-4 shrink-0" /> },
         { id: 'design', label: copy.nav.design, icon: <PenTool className="h-4 w-4 shrink-0" /> },
+        { id: 'brands', label: copy.nav.brands, icon: <Palette className="h-4 w-4 shrink-0" /> },
         { id: 'documents', label: copy.nav.documents, icon: <FileText className="h-4 w-4 shrink-0" /> },
         { id: 'presentations', label: copy.nav.presentations, icon: <Presentation className="h-4 w-4 shrink-0" /> },
         { id: 'models', label: copy.nav.models, icon: <Layers className="h-4 w-4 shrink-0" /> },
@@ -197,6 +202,7 @@ export function Sidebar({
       label: copy.navGroups.operations,
       items: [
         ...(isAdmin ? [{ id: 'admin' as WorkspaceView, label: copy.nav.admin, icon: <ShieldCheck className="h-4 w-4 shrink-0" /> }] : []),
+        { id: 'support', label: copy.nav.support, icon: <HelpCircle className="h-4 w-4 shrink-0" /> },
         { id: 'account', label: copy.nav.account, icon: <User className="h-4 w-4 shrink-0" /> },
         { id: 'usage', label: copy.nav.usage, icon: <BarChart3 className="h-4 w-4 shrink-0" /> },
         { id: 'settings', label: copy.nav.settings, icon: <Settings className="h-4 w-4 shrink-0" /> },

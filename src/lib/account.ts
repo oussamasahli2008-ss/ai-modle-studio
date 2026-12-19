@@ -7,6 +7,7 @@ export interface AccountUser {
   name: string;
   email: string;
   role: AccountRole;
+  emailVerified?: boolean;
   createdAt: number;
 }
 

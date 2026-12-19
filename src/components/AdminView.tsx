@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
 import type { AccountRole, AccountUser } from '../lib/account';
+import { SupportStatus, SupportTicket, SUPPORT_STATUSES } from '../lib/support';
 import { CreativeLayout, CreativeViewProps, secondaryButtonClass } from './creativeShared';
 
 interface AdminOverview {
@@ -9,23 +10,40 @@ interface AdminOverview {
   projects: Array<{ id: string; name: string; userId: string; updatedAt: number }>;
 }
 
+type TicketWithUser = SupportTicket & { user?: { id: string; name: string; email: string } | null };
+
 interface AdminViewProps extends CreativeViewProps {
   user: AccountUser | null;
+  csrfToken: string;
 }
 
-export function AdminView({ user, ...props }: AdminViewProps) {
+export function AdminView({ user, csrfToken, ...props }: AdminViewProps) {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [tickets, setTickets] = useState<TicketWithUser[]>([]);
   const [loading, setLoading] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   const load = async () => {
+    if (user?.role !== 'admin') {
+      setOverview(null);
+      setTickets([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError('');
     try {
-      const response = await fetch('/api/admin/overview');
-      const data = (await response.json().catch(() => ({}))) as Partial<AdminOverview> & { error?: string };
-      if (!response.ok || !data.stats || !data.users || !data.projects) throw new Error(data.error || 'Could not load administrator data.');
-      setOverview(data as AdminOverview);
+      const [overviewResponse, ticketsResponse] = await Promise.all([
+        fetch('/api/admin/overview'),
+        fetch('/api/support/admin/tickets'),
+      ]);
+      const overviewData = (await overviewResponse.json().catch(() => ({}))) as Partial<AdminOverview> & { error?: string };
+      const ticketData = (await ticketsResponse.json().catch(() => ({}))) as { tickets?: TicketWithUser[]; error?: string };
+      if (!overviewResponse.ok || !overviewData.stats || !overviewData.users || !overviewData.projects) throw new Error(overviewData.error || 'Could not load administrator data.');
+      if (!ticketsResponse.ok) throw new Error(ticketData.error || 'Could not load support tickets.');
+      setOverview(overviewData as AdminOverview);
+      setTickets(ticketData.tickets || []);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Could not load administrator data.');
     } finally {
@@ -35,13 +53,32 @@ export function AdminView({ user, ...props }: AdminViewProps) {
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [user?.id, user?.role]);
+
+  const updateTicket = async (id: string, status: SupportStatus) => {
+    setUpdatingId(id);
+    setError('');
+    try {
+      const response = await fetch(`/api/support/admin/tickets/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrfToken },
+        body: JSON.stringify({ status }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { ticket?: TicketWithUser; error?: string };
+      if (!response.ok || !data.ticket) throw new Error(data.error || 'Could not update the ticket.');
+      setTickets((current) => current.map((ticket) => ticket.id === id ? data.ticket! : ticket));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not update the ticket.');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   return (
     <CreativeLayout
       {...props}
       title={props.copy.nav.admin}
-      actions={<button type="button" onClick={load} disabled={loading} className={secondaryButtonClass}><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />Refresh</button>}
+      actions={<button type="button" onClick={load} disabled={loading || user?.role !== 'admin'} className={secondaryButtonClass}><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />Refresh</button>}
     >
       <main className="min-w-0 flex-1 overflow-y-auto bg-subtle p-4 lg:p-8">
         <div className="mx-auto max-w-6xl space-y-5">
@@ -72,9 +109,13 @@ export function AdminView({ user, ...props }: AdminViewProps) {
                   </table>
                 </div>
               </section>
+              <section className="overflow-hidden rounded-xl border border-line bg-surface">
+                <div className="flex items-center justify-between border-b border-line p-4"><div><h2 className="text-[13px] font-medium text-ink">Support tickets</h2><p className="mt-1 text-[11px] text-ink-muted">Review customer requests and update their workflow state.</p></div><span className="rounded-full bg-subtle px-2.5 py-1 text-[11px] text-ink-muted">{tickets.length} total</span></div>
+                {tickets.length === 0 ? <p className="p-6 text-center text-[12px] text-ink-muted">No support tickets have been submitted.</p> : <div className="overflow-x-auto"><table className="w-full text-start text-[12px]"><thead className="bg-subtle text-ink-muted"><tr><th className="px-4 py-2 text-start font-medium">Ticket</th><th className="px-4 py-2 text-start font-medium">Customer</th><th className="px-4 py-2 text-start font-medium">Priority</th><th className="px-4 py-2 text-start font-medium">Status</th></tr></thead><tbody className="divide-y divide-line">{tickets.map((ticket) => <tr key={ticket.id}><td className="max-w-64 px-4 py-3"><p className="truncate font-medium text-ink" title={ticket.subject}>{ticket.subject}</p><p className="mt-1 text-[10.5px] capitalize text-ink-muted">{ticket.category} · {ticket.messages.length} message(s)</p></td><td className="px-4 py-3 text-ink-secondary"><p>{ticket.user?.name || 'Unknown user'}</p><p dir="ltr" className="mt-1 text-[10.5px] text-ink-muted">{ticket.user?.email}</p></td><td className="px-4 py-3 capitalize text-ink-secondary">{ticket.priority}</td><td className="px-4 py-3"><select aria-label={`Status for ${ticket.subject}`} value={ticket.status} disabled={updatingId === ticket.id} onChange={(event) => void updateTicket(ticket.id, event.target.value as SupportStatus)} className="h-8 rounded-md border border-line bg-canvas px-2 text-[11px] text-ink">{SUPPORT_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</select></td></tr>)}</tbody></table></div>}
+              </section>
             </>
           )}
-          {!overview && !error && !loading && <div className="rounded-xl border border-dashed border-line p-10 text-center text-[13px] text-ink-muted">Loading administrator overview…</div>}
+          {!overview && !error && !loading && user?.role === 'admin' && <div className="rounded-xl border border-dashed border-line p-10 text-center text-[13px] text-ink-muted">Loading administrator overview…</div>}
         </div>
       </main>
     </CreativeLayout>

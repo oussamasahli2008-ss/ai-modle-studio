@@ -55,6 +55,8 @@ import { WebsiteBuilderView } from './components/WebsiteBuilderView';
 import { SkillsView } from './components/SkillsView';
 import { AdminView } from './components/AdminView';
 import { MediaLibraryView } from './components/MediaLibraryView';
+import { SupportView } from './components/SupportView';
+import { BrandKitView } from './components/BrandKitView';
 import type { AccountUser } from './lib/account';
 import { ModelsView } from './components/ModelsView';
 import { PromptsView } from './components/PromptsView';
@@ -1243,6 +1245,7 @@ export default function App() {
           />
         )}
 
+        {activeView === 'brands' && <BrandKitView onOpenDesign={() => setActiveView('design')} {...viewNavProps} />}
         {activeView === 'documents' && <DocumentView {...viewNavProps} />}
 
         {activeView === 'presentations' && <PresentationView {...viewNavProps} />}
@@ -1366,6 +1369,7 @@ export default function App() {
         )}
 
         {activeView === 'library' && <MediaLibraryView {...viewNavProps} />}
+        {activeView === 'support' && <SupportView user={accountUser} csrfToken={accountCsrfToken} onOpenAccount={() => setActiveView('account')} {...viewNavProps} />}
 
         {activeView === 'knowledge' && (
           <KnowledgeView
@@ -1481,7 +1485,7 @@ export default function App() {
           />
         )}
 
-        {activeView === 'admin' && <AdminView user={accountUser} {...viewNavProps} />}
+        {activeView === 'admin' && <AdminView user={accountUser} csrfToken={accountCsrfToken} {...viewNavProps} />}
 
         {activeView === 'account' && (
           <AccountView
