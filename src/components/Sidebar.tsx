@@ -8,17 +8,21 @@ import {
   ChevronRight,
   Code2,
   Database,
+  FileText,
   Gauge,
   GitBranch,
+  Globe,
   Image as ImageIcon,
   Layers,
   MessageSquare,
   Mic,
   Moon,
   PanelLeftClose,
+  Presentation,
   Pencil,
   PenTool,
   Plug,
+  Puzzle,
   Plus,
   Search,
   Settings,
@@ -37,6 +41,11 @@ export type WorkspaceView =
   | 'chat'
   | 'design'
   | 'account'
+  | 'documents'
+  | 'presentations'
+  | 'whiteboard'
+  | 'websites'
+  | 'skills'
   | 'models'
   | 'prompts'
   | 'agents'
@@ -138,6 +147,8 @@ export function Sidebar({
       items: [
         { id: 'chat', label: copy.nav.chat, icon: <MessageSquare className="h-4 w-4 shrink-0" /> },
         { id: 'design', label: copy.nav.design, icon: <PenTool className="h-4 w-4 shrink-0" /> },
+        { id: 'documents', label: copy.nav.documents, icon: <FileText className="h-4 w-4 shrink-0" /> },
+        { id: 'presentations', label: copy.nav.presentations, icon: <Presentation className="h-4 w-4 shrink-0" /> },
         { id: 'models', label: copy.nav.models, icon: <Layers className="h-4 w-4 shrink-0" /> },
         { id: 'prompts', label: copy.nav.prompts, icon: <BookOpen className="h-4 w-4 shrink-0" /> },
         { id: 'agents', label: copy.nav.agents, icon: <Bot className="h-4 w-4 shrink-0" /> },
@@ -157,6 +168,9 @@ export function Sidebar({
       id: 'build',
       label: copy.navGroups.build,
       items: [
+        { id: 'whiteboard', label: copy.nav.whiteboard, icon: <PenTool className="h-4 w-4 shrink-0" /> },
+        { id: 'websites', label: copy.nav.websites, icon: <Globe className="h-4 w-4 shrink-0" /> },
+        { id: 'skills', label: copy.nav.skills, icon: <Puzzle className="h-4 w-4 shrink-0" /> },
         { id: 'knowledge', label: copy.nav.knowledge, icon: <Database className="h-4 w-4 shrink-0" /> },
         { id: 'code', label: copy.nav.code, icon: <Code2 className="h-4 w-4 shrink-0" /> },
         { id: 'github', label: copy.nav.github, icon: <GitBranch className="h-4 w-4 shrink-0" /> },

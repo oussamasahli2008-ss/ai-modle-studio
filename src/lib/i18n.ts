@@ -24,6 +24,11 @@ export interface CopyDictionary {
     image: string;
     video: string;
     audio: string;
+    documents: string;
+    presentations: string;
+    whiteboard: string;
+    websites: string;
+    skills: string;
     knowledge: string;
     code: string;
     github: string;
@@ -235,6 +240,11 @@ export const COPY: Record<Locale, CopyDictionary> = {
       image: 'Image Studio',
       video: 'Video Studio',
       audio: 'Audio Studio',
+      documents: 'Documents',
+      presentations: 'Presentations',
+      whiteboard: 'Whiteboard',
+      websites: 'Websites',
+      skills: 'Skills',
       knowledge: 'Knowledge & Memory',
       code: 'Code & Sandbox',
       github: 'GitHub',
@@ -452,6 +462,11 @@ export const COPY: Record<Locale, CopyDictionary> = {
       image: 'استوديو الصور',
       video: 'استوديو الفيديو',
       audio: 'استوديو الصوت',
+      documents: 'المستندات',
+      presentations: 'العروض التقديمية',
+      whiteboard: 'السبورة البيضاء',
+      websites: 'المواقع الإلكترونية',
+      skills: 'المهارات',
       knowledge: 'المعرفة والذاكرة',
       code: 'المحرر والبيئة المعزولة',
       github: 'GitHub',
@@ -669,6 +684,11 @@ export const COPY: Record<Locale, CopyDictionary> = {
       image: 'Studio Image',
       video: 'Studio Vidéo',
       audio: 'Studio Audio',
+      documents: 'Documents',
+      presentations: 'Présentations',
+      whiteboard: 'Tableau blanc',
+      websites: 'Sites web',
+      skills: 'Compétences',
       knowledge: 'Mémoire & Savoir',
       code: 'Code & Sandbox',
       github: 'GitHub',

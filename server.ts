@@ -22,6 +22,7 @@ import {
 } from './src/lib/security';
 import { createAccountRouter } from './server/accountRoutes';
 import { JsonStore } from './server/store';
+import { createCollaborationServer } from './server/collaboration';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1131,9 +1132,10 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, HOST, () => {
+  const server = app.listen(PORT, HOST, () => {
     console.log(`LUMORA server listening on http://${HOST}:${PORT}`);
   });
+  createCollaborationServer(server, accountStore);
 }
 
 startServer().catch((err) => {

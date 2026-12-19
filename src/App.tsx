@@ -48,6 +48,11 @@ import { Sidebar, WorkspaceView } from './components/Sidebar';
 import { ChatWorkspace } from './components/ChatWorkspace';
 import { DesignStudioView } from './components/DesignStudioView';
 import { AccountView } from './components/AccountView';
+import { DocumentView } from './components/DocumentView';
+import { PresentationView } from './components/PresentationView';
+import { WhiteboardView } from './components/WhiteboardView';
+import { WebsiteBuilderView } from './components/WebsiteBuilderView';
+import { SkillsView } from './components/SkillsView';
 import type { AccountUser } from './lib/account';
 import { ModelsView } from './components/ModelsView';
 import { PromptsView } from './components/PromptsView';
@@ -1234,6 +1239,16 @@ export default function App() {
             onOpenAccount={() => setActiveView('account')}
           />
         )}
+
+        {activeView === 'documents' && <DocumentView {...viewNavProps} />}
+
+        {activeView === 'presentations' && <PresentationView {...viewNavProps} />}
+
+        {activeView === 'whiteboard' && <WhiteboardView {...viewNavProps} />}
+
+        {activeView === 'websites' && <WebsiteBuilderView {...viewNavProps} />}
+
+        {activeView === 'skills' && <SkillsView onOpenDesign={() => setActiveView('design')} {...viewNavProps} />}
 
         {activeView === 'models' && (
           <ModelsView

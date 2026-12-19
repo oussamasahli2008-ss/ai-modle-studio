@@ -21,7 +21,7 @@ import { JsonStore, StoredProject, StoredSession, StoredUser } from './store';
 const SESSION_COOKIE = 'lumora_session';
 const CSRF_COOKIE = 'lumora_csrf';
 
-interface AuthContext {
+export interface AuthContext {
   user: StoredUser;
   session: StoredSession;
   csrfToken: string;
@@ -71,8 +71,11 @@ function clearSessionCookies(res: Response) {
   res.clearCookie(CSRF_COOKIE, cookieOptions(false));
 }
 
-async function getAuthContext(req: Request, store: JsonStore): Promise<AuthContext | null> {
-  const cookies = parseCookies(req.headers.cookie);
+export async function getAuthContextFromCookies(
+  cookieHeader: string | undefined,
+  store: JsonStore
+): Promise<AuthContext | null> {
+  const cookies = parseCookies(cookieHeader);
   const token = cookies[SESSION_COOKIE];
   const csrfToken = cookies[CSRF_COOKIE];
   if (!token || !csrfToken) return null;
@@ -82,6 +85,10 @@ async function getAuthContext(req: Request, store: JsonStore): Promise<AuthConte
   const user = data.users.find((candidate) => candidate.id === session.userId);
   if (!user) return null;
   return { user, session, csrfToken };
+}
+
+async function getAuthContext(req: Request, store: JsonStore): Promise<AuthContext | null> {
+  return getAuthContextFromCookies(req.headers.cookie, store);
 }
 
 function requireAuth(store: JsonStore): RequestHandler {

@@ -38,8 +38,13 @@ The Design Studio is the default workspace. It provides:
 - Image upload with embedded data URLs and cover/contain fitting.
 - Command-style undo/redo history with a bounded history stack.
 - Browser-local autosave and JSON backup/import.
-- Standalone SVG export for the current page.
+- Standalone SVG and PNG export for the current page. PNG export reports a clear fallback when external images restrict canvas access.
 - Editable social, Arabic RTL, presentation, and blank templates.
+- Block-based Documents with Markdown/HTML export.
+- Editable Presentations with presenter mode and HTML/JSON export.
+- Draggable Whiteboard notes with SVG/JSON export.
+- Visual Website Builder with responsive previews and safe HTML/JSON export.
+- Installable PWA manifest, icons, and a network-first static service worker. API responses and authenticated data are excluded from caching.
 - An **AI brief** panel that requests a constrained design plan and opens the resulting editable layers in the canvas.
 
 The AI design endpoint is `POST /api/design/generate`. It accepts a prompt of up to 4,000 characters, applies a five-request-per-minute route limit, and requires `GEMINI_API_KEY` on the server. The model returns a bounded design plan; the server validates it and deterministically renders pages and layers. Arbitrary model-provided document JSON and image URLs are not trusted.
@@ -61,7 +66,13 @@ The current document is stored under `lumora_design_document_v1` in browser loca
 
 The Account screen provides real registration, login, session restoration, and logout. Passwords are hashed with Argon2id, session tokens are stored only as hashes, the session cookie is HttpOnly, and state-changing account/project requests require a CSRF token.
 
-Design Studio includes **Save account** and **Open latest** controls. These use owner-scoped project CRUD endpoints under `/api/projects`; they do not claim automatic real-time synchronization. The default JSON file store is an atomic local-development adapter, not PostgreSQL, object storage, or encrypted cloud storage.
+Design Studio includes **Save account** and **Open latest** controls. These use owner-scoped project CRUD endpoints under `/api/projects`. The default JSON file store is an atomic local-development adapter, not PostgreSQL, object storage, or encrypted cloud storage.
+
+**Collaborate** opens an authenticated WebSocket room for a saved project. It provides presence, validated document broadcasts, persistence, and stale-update conflict responses using a last-write-wins policy. It is not yet a CRDT/operational-transform collaboration engine or a horizontally scaled presence service.
+
+### Skills engine
+
+The Skills workspace includes real **Resize artboard** and **Create social size set** operations. Skills can be enabled, disabled, imported, exported, and run against the saved editable design. Custom definitions are validated and restricted to those two operations; arbitrary code execution is deliberately unsupported.
 
 ### Existing AI workspace
 
@@ -80,8 +91,8 @@ External AI calls still depend on server-side credentials. The UI reports missin
 - React 19 and TypeScript.
 - Vite and Tailwind CSS 4.
 - Express server in `server.ts`, with account routes in `server/accountRoutes.ts`.
-- Argon2id/session helpers in `server/auth.ts` and atomic persistence in `server/store.ts`.
-- Pure document, account, and workspace logic in `src/lib/`.
+- Argon2id/session helpers in `server/auth.ts`, atomic persistence in `server/store.ts`, and authenticated collaboration rooms in `server/collaboration.ts`.
+- Pure design, creative document, account, and workspace logic in `src/lib/`.
 - Feature views in `src/components/`.
 - Node test runner through `tsx`.
 
@@ -104,10 +115,11 @@ Imported image sources are restricted to HTTPS URLs and safe embedded raster ima
 - Browser-local draft storage is separate from account project storage; project reads and writes are scoped to the authenticated owner.
 - Argon2id password hashing, hashed session tokens, HttpOnly session cookies, CSRF checks, authentication rate limits, and account deletion are implemented.
 - The default JSON account store is intended for local development. Production deployment still requires encrypted PostgreSQL/object storage, secret management, secure cookie deployment settings, and a security audit.
+- Collaboration sockets require the same account session and CSRF cookie, enforce project ownership and same-origin handshakes, validate every document, and cap payload size. The service worker never caches `/api/` responses.
 
 ## Verification
 
-The test suite covers security guards, providers, API hub import/export, knowledge, workflows, usage, localization, conversations, markdown, the design document model, design operations, validation, SVG export, Argon2id, atomic storage, and the complete account/project HTTP flow including CSRF and owner isolation.
+The test suite covers security guards, providers, API hub import/export, knowledge, workflows, usage, localization, conversations, markdown, design and creative document models, safe HTML/SVG export, Argon2id, atomic storage, account/project HTTP flows including CSRF and owner isolation, two-client collaboration broadcast/conflict handling, and constrained Skills execution.
 
 ```bash
 npm test
@@ -119,7 +131,7 @@ npm run build
 
 The following are not complete in this delivery and must not be inferred from the presence of a screen or roadmap item:
 
-- Production identity and data infrastructure: email verification, password recovery, passkeys/2FA, encrypted PostgreSQL/object storage, organizations, and real-time collaboration.
+- Production identity and data infrastructure: email verification, password recovery, passkeys/2FA, encrypted PostgreSQL/object storage, organizations, and scaled CRDT collaboration.
 - Native Windows, macOS, Linux, Android, and iOS applications.
 - Full payment, subscription, marketplace, support, and administration systems.
 - Complete cross-provider AI routing and live-provider verification for text-to-design generation.

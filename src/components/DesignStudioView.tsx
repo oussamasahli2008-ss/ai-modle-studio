@@ -21,6 +21,7 @@ import {
   Square,
   Trash2,
   Type,
+  Users,
   Undo2,
   Upload,
 } from 'lucide-react';
@@ -160,6 +161,35 @@ function downloadText(content: string, mimeType: string, filename: string) {
   anchor.download = filename;
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+async function downloadSvgAsPng(svg: string, filename: string, width: number, height: number) {
+  const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+  try {
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('The SVG could not be rendered.'));
+      image.src = svgUrl;
+    });
+    const canvas = window.document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas rendering is unavailable.');
+    context.drawImage(image, 0, 0, width, height);
+    const png = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG encoding failed.'))), 'image/png');
+    });
+    const pngUrl = URL.createObjectURL(png);
+    const anchor = window.document.createElement('a');
+    anchor.href = pngUrl;
+    anchor.download = filename;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(pngUrl), 0);
+  } finally {
+    URL.revokeObjectURL(svgUrl);
+  }
 }
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -444,11 +474,14 @@ export function DesignStudioView({
   const [leftTab, setLeftTab] = useState<'templates' | 'elements' | 'layers' | 'ai'>('elements');
   const [aiBrief, setAiBrief] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isExportingPng, setIsExportingPng] = useState(false);
   const [zoom, setZoom] = useState(0.65);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
   const [remoteProjectId, setRemoteProjectId] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'saving' | 'loading' | 'saved' | 'error'>('idle');
+  const [liveStatus, setLiveStatus] = useState<'off' | 'connecting' | 'live' | 'error'>('off');
+  const [collaborators, setCollaborators] = useState<string[]>([]);
   const [notice, setNotice] = useState('');
   const imageInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -456,6 +489,10 @@ export function DesignStudioView({
   const dragCleanupRef = useRef<(() => void) | null>(null);
 
   const document = state.document;
+  const documentRef = useRef(document);
+  documentRef.current = document;
+  const socketRef = useRef<WebSocket | null>(null);
+  const lastRemoteTimestampRef = useRef(0);
   const activePage =
     document.pages.find((page) => page.id === activePageId) ?? document.pages[0];
   const selectedElement =
@@ -469,16 +506,26 @@ export function DesignStudioView({
 
   useEffect(() => {
     setSaveStatus('saving');
-    const timer = window.setTimeout(() => {
+    const write = () => {
       try {
         window.localStorage.setItem(STORAGE_KEY, serializeDesignDocument(document));
-        setSaveStatus('saved');
+        return true;
       } catch {
+        return false;
+      }
+    };
+    const timer = window.setTimeout(() => {
+      if (write()) {
+        setSaveStatus('saved');
+      } else {
         setSaveStatus('error');
         setNotice('Local storage is unavailable. Export JSON to keep a backup.');
       }
     }, 250);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      write();
+    };
   }, [document]);
 
   useEffect(() => {
@@ -491,6 +538,24 @@ export function DesignStudioView({
     setRemoteProjectId(null);
     setSyncStatus('idle');
   }, [accountUser?.id]);
+
+  useEffect(() => {
+    return () => socketRef.current?.close();
+  }, []);
+
+  useEffect(() => {
+    socketRef.current?.close();
+    socketRef.current = null;
+    setLiveStatus('off');
+    setCollaborators([]);
+  }, [remoteProjectId, accountUser?.id]);
+
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (liveStatus !== 'live' || !socket || socket.readyState !== WebSocket.OPEN) return;
+    if (document.updatedAt === lastRemoteTimestampRef.current) return;
+    socket.send(JSON.stringify({ type: 'document:update', document }));
+  }, [document, liveStatus]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -740,6 +805,24 @@ export function DesignStudioView({
     setNotice('Current page exported as SVG.');
   }, [activePage.id, activePage.name, document]);
 
+  const exportPng = useCallback(async () => {
+    if (isExportingPng) return;
+    setIsExportingPng(true);
+    try {
+      await downloadSvgAsPng(
+        documentToSvg(document, activePage.id),
+        `${activePage.name.replace(/[^a-z0-9]+/gi, '-') || 'lumora-page'}.png`,
+        activePage.width,
+        activePage.height
+      );
+      setNotice('Current page exported as PNG.');
+    } catch {
+      setNotice('PNG export was blocked by an external image or canvas restriction. Use SVG export or an embedded raster image.');
+    } finally {
+      setIsExportingPng(false);
+    }
+  }, [activePage.height, activePage.id, activePage.name, activePage.width, document, isExportingPng]);
+
   const addNewPage = useCallback(() => {
     const page = createPage({ name: `Page ${document.pages.length + 1}` });
     commit((current) => addPage(current, page));
@@ -759,6 +842,94 @@ export function DesignStudioView({
     setActivePageId(nextPage?.id ?? document.pages[0].id);
     setSelectedElementId(null);
   }, [activePage.id, commit, document.pages]);
+
+  const applyRemoteDocument = useCallback((value: unknown, message: string) => {
+    try {
+      const next = validateDesignDocument(value);
+      lastRemoteTimestampRef.current = next.updatedAt;
+      dispatch({ type: 'replace', document: next });
+      setActivePageId(next.pages[0].id);
+      setSelectedElementId(null);
+      setNotice(message);
+    } catch {
+      setNotice('Received an invalid document from the collaboration room.');
+    }
+  }, []);
+
+  const disconnectLive = useCallback(() => {
+    socketRef.current?.close();
+    socketRef.current = null;
+    setLiveStatus('off');
+    setCollaborators([]);
+  }, []);
+
+  const connectLive = useCallback(() => {
+    if (!accountUser) {
+      onOpenAccount();
+      return;
+    }
+    if (!remoteProjectId) {
+      setNotice('Save the project to your account before starting a live session.');
+      return;
+    }
+    if (liveStatus === 'live' || liveStatus === 'connecting') {
+      disconnectLive();
+      return;
+    }
+    socketRef.current?.close();
+    setLiveStatus('connecting');
+    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const socket = new WebSocket(`${protocol}://${window.location.host}/api/collaboration?projectId=${encodeURIComponent(remoteProjectId)}`);
+    socketRef.current = socket;
+    lastRemoteTimestampRef.current = documentRef.current.updatedAt;
+    socket.onopen = () => {
+      if (socketRef.current !== socket) return;
+      setLiveStatus('live');
+      socket.send(JSON.stringify({ type: 'presence:update', name: accountUser.name }));
+    };
+    socket.onmessage = (event) => {
+      if (socketRef.current !== socket) return;
+      let data: { type?: string; document?: unknown; users?: Array<{ name?: string }>; error?: string };
+      try {
+        data = JSON.parse(String(event.data)) as typeof data;
+      } catch {
+        setNotice('Received an invalid collaboration message.');
+        return;
+      }
+      if (data.type === 'presence:list') {
+        setCollaborators((data.users || []).map((user) => user.name || '').filter(Boolean));
+        return;
+      }
+      if (data.type === 'error') {
+        setNotice(data.error || 'Collaboration error.');
+        return;
+      }
+      if (!data.document) return;
+      if (data.type === 'document:conflict') {
+        applyRemoteDocument(data.document, 'Remote changes were newer. Loaded the latest document.');
+        return;
+      }
+      try {
+        const incoming = validateDesignDocument(data.document);
+        if (incoming.updatedAt > documentRef.current.updatedAt) {
+          applyRemoteDocument(incoming, 'Updated from the live collaboration room.');
+        } else if (incoming.updatedAt < documentRef.current.updatedAt && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ type: 'document:update', document: documentRef.current }));
+        }
+      } catch {
+        setNotice('Received an invalid document from the collaboration room.');
+      }
+    };
+    socket.onerror = () => {
+      if (socketRef.current === socket) setLiveStatus('error');
+    };
+    socket.onclose = () => {
+      if (socketRef.current !== socket) return;
+      socketRef.current = null;
+      setLiveStatus('off');
+      setCollaborators([]);
+    };
+  }, [accountUser, applyRemoteDocument, disconnectLive, liveStatus, onOpenAccount, remoteProjectId]);
 
   const saveRemote = useCallback(async () => {
     if (!accountUser) {
@@ -970,10 +1141,11 @@ export function DesignStudioView({
         onExpandSidebar={onExpandSidebar}
         onOpenMobileMenu={onOpenMobileMenu}
         actions={
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
             <input ref={importInputRef} type="file" accept="application/json,.json" onChange={handleImport} className="hidden" />
             <button type="button" onClick={() => importInputRef.current?.click()} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12px] text-ink-secondary hover:bg-hover"><Upload className="h-3.5 w-3.5" />Import</button>
             <button type="button" onClick={exportJson} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12px] text-ink-secondary hover:bg-hover"><FileJson className="h-3.5 w-3.5" />JSON</button>
+            <button type="button" onClick={exportPng} disabled={isExportingPng} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12px] text-ink-secondary hover:bg-hover disabled:opacity-50"><ImageIcon className="h-3.5 w-3.5" />{isExportingPng ? 'Rendering…' : 'PNG'}</button>
             <button type="button" onClick={exportSvg} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-2.5 text-[12px] font-medium text-accent-ink hover:bg-accent-hover"><Download className="h-3.5 w-3.5" />Export SVG</button>
           </div>
         }
@@ -995,6 +1167,11 @@ export function DesignStudioView({
           <Download className="h-3.5 w-3.5" />
           {syncStatus === 'loading' ? 'Opening…' : 'Open latest'}
         </button>
+        <button type="button" onClick={connectLive} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line px-2 text-[11px] text-ink-secondary hover:bg-hover">
+          <Users className="h-3.5 w-3.5" />
+          {liveStatus === 'live' ? 'Leave live' : liveStatus === 'connecting' ? 'Connecting…' : 'Collaborate'}
+        </button>
+        {collaborators.length > 0 && <span className="max-w-40 truncate text-[10.5px] text-ink-muted" title={collaborators.join(', ')}>{collaborators.join(', ')}</span>}
         <div className="mx-1 h-5 w-px shrink-0 bg-line" />
         <button type="button" onClick={() => dispatch({ type: 'undo' })} disabled={!canUndo} className="rounded-md p-1.5 text-ink-secondary hover:bg-hover disabled:opacity-30" aria-label="Undo"><Undo2 className="h-4 w-4" /></button>
         <button type="button" onClick={() => dispatch({ type: 'redo' })} disabled={!canRedo} className="rounded-md p-1.5 text-ink-secondary hover:bg-hover disabled:opacity-30" aria-label="Redo"><Redo2 className="h-4 w-4" /></button>
