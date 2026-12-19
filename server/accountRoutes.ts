@@ -7,6 +7,7 @@ import {
   SESSION_DURATION_MS,
   createSession,
   findValidSession,
+  getUserRole,
   hashPassword,
   hashToken,
   isValidEmail,
@@ -91,7 +92,7 @@ async function getAuthContext(req: Request, store: JsonStore): Promise<AuthConte
   return getAuthContextFromCookies(req.headers.cookie, store);
 }
 
-function requireAuth(store: JsonStore): RequestHandler {
+export function requireAuth(store: JsonStore): RequestHandler {
   return async (req, res, next) => {
     try {
       const context = await getAuthContext(req, store);
@@ -107,7 +108,7 @@ function requireAuth(store: JsonStore): RequestHandler {
   };
 }
 
-function requireCsrf(_req: Request, res: Response, next: NextFunction) {
+export function requireCsrf(_req: Request, res: Response, next: NextFunction) {
   const context = res.locals.account as AuthContext | undefined;
   const supplied = _req.get('x-csrf-token');
   if (!context || !supplied || !safeEqual(supplied, context.csrfToken)) {
@@ -197,6 +198,7 @@ export function createAccountRouter(store: JsonStore): Router {
         name,
         email,
         passwordHash: await hashPassword(password),
+        role: email === process.env.ADMIN_EMAIL?.trim().toLowerCase() ? 'admin' : 'user',
         createdAt: now,
         updatedAt: now,
       };
@@ -282,6 +284,37 @@ export function createAccountRouter(store: JsonStore): Router {
     });
     clearSessionCookies(res);
     res.json({ ok: true });
+  }));
+
+  router.get('/admin/overview', authenticated, asyncRoute(async (req, res) => {
+    const context = res.locals.account as AuthContext;
+    if (getUserRole(context.user) !== 'admin') {
+      res.status(403).json({ error: 'Administrator access is required.', code: 'ADMIN_REQUIRED' });
+      return;
+    }
+    const data = await store.readData();
+    const now = Date.now();
+    res.json({
+      ok: true,
+      stats: {
+        users: data.users.length,
+        projects: data.projects.length,
+        activeSessions: data.sessions.filter((session) => session.expiresAt > now).length,
+      },
+      users: data.users.map((user) => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: getUserRole(user),
+        createdAt: user.createdAt,
+      })),
+      projects: data.projects.map((project) => ({
+        id: project.id,
+        name: project.name,
+        userId: project.userId,
+        updatedAt: project.updatedAt,
+      })),
+    });
   }));
 
   router.get('/projects', authenticated, asyncRoute(async (req, res) => {

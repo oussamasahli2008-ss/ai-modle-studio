@@ -68,6 +68,10 @@ The Account screen provides real registration, login, session restoration, and l
 
 Design Studio includes **Save account** and **Open latest** controls. These use owner-scoped project CRUD endpoints under `/api/projects`. The default JSON file store is an atomic local-development adapter, not PostgreSQL, object storage, or encrypted cloud storage.
 
+The Account screen also includes a subscription panel with Free, Pro, Team, Business, and Enterprise plan information. Stripe Checkout and the customer portal are available only when `STRIPE_SECRET_KEY` and a valid public `APP_URL` are configured on the server. Signed Stripe webhooks update subscriptions; `STRIPE_WEBHOOK_SECRET` is required. Set `ALLOW_MANUAL_PLAN_CHANGES=true` only for local development when manual plan activation without payment is wanted. Enterprise plans remain custom agreements. No live Stripe request is made by the test suite.
+
+Set `ADMIN_EMAIL` to the email of an administrator account to enable the admin overview. Other accounts receive a forbidden response from the admin API.
+
 **Collaborate** opens an authenticated WebSocket room for a saved project. It provides presence, validated document broadcasts, persistence, and stale-update conflict responses using a last-write-wins policy. It is not yet a CRDT/operational-transform collaboration engine or a horizontally scaled presence service.
 
 ### Skills engine
@@ -90,7 +94,7 @@ External AI calls still depend on server-side credentials. The UI reports missin
 
 - React 19 and TypeScript.
 - Vite and Tailwind CSS 4.
-- Express server in `server.ts`, with account routes in `server/accountRoutes.ts`.
+- Express server in `server.ts`, with account routes in `server/accountRoutes.ts` and billing routes in `server/billingRoutes.ts`.
 - Argon2id/session helpers in `server/auth.ts`, atomic persistence in `server/store.ts`, and authenticated collaboration rooms in `server/collaboration.ts`.
 - Pure design, creative document, account, and workspace logic in `src/lib/`.
 - Feature views in `src/components/`.
@@ -114,6 +118,7 @@ Imported image sources are restricted to HTTPS URLs and safe embedded raster ima
 - Design JSON import validates the document shape and rejects unsupported versions and unsafe image sources.
 - Browser-local draft storage is separate from account project storage; project reads and writes are scoped to the authenticated owner.
 - Argon2id password hashing, hashed session tokens, HttpOnly session cookies, CSRF checks, authentication rate limits, and account deletion are implemented.
+- Billing webhooks require a valid Stripe signature and use the raw request body. Stripe secrets and customer identifiers are never sent to browser code.
 - The default JSON account store is intended for local development. Production deployment still requires encrypted PostgreSQL/object storage, secret management, secure cookie deployment settings, and a security audit.
 - Collaboration sockets require the same account session and CSRF cookie, enforce project ownership and same-origin handshakes, validate every document, and cap payload size. The service worker never caches `/api/` responses.
 

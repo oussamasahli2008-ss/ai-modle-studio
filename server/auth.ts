@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import argon2 from 'argon2';
-import type { AccountUser } from '../src/lib/account';
+import type { AccountRole, AccountUser } from '../src/lib/account';
 import type { StoredSession, StoredUser } from './store';
 
 export const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
@@ -49,11 +49,17 @@ export function safeEqual(left: string, right: string): boolean {
   return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
 }
 
+export function getUserRole(user: StoredUser): AccountRole {
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  return user.role === 'admin' || (adminEmail && user.email === adminEmail) ? 'admin' : 'user';
+}
+
 export function toAccountUser(user: StoredUser): AccountUser {
   return {
     id: user.id,
     name: user.name,
     email: user.email,
+    role: getUserRole(user),
     createdAt: user.createdAt,
   };
 }

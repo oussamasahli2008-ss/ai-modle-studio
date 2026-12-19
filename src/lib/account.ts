@@ -1,9 +1,12 @@
 import type { DesignDocument } from './design';
 
+export type AccountRole = 'user' | 'admin';
+
 export interface AccountUser {
   id: string;
   name: string;
   email: string;
+  role: AccountRole;
   createdAt: number;
 }
 

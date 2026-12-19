@@ -7,6 +7,8 @@ export interface StoredUser {
   name: string;
   email: string;
   passwordHash: string;
+  role?: 'user' | 'admin';
+  stripeCustomerId?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -29,20 +31,37 @@ export interface StoredProject {
   updatedAt: number;
 }
 
+export interface StoredSubscription {
+  id: string;
+  userId: string;
+  planId: string;
+  interval: 'month' | 'year';
+  status: 'active' | 'trialing' | 'canceled' | 'past_due';
+  currentPeriodEnd: number | null;
+  stripeSubscriptionId?: string;
+  updatedAt: number;
+}
+
 export interface StoreData {
   users: StoredUser[];
   sessions: StoredSession[];
   projects: StoredProject[];
+  subscriptions: StoredSubscription[];
 }
 
 function emptyData(): StoreData {
-  return { users: [], sessions: [], projects: [] };
+  return { users: [], sessions: [], projects: [], subscriptions: [] };
 }
 
 function isStoreData(value: unknown): value is StoreData {
   if (!value || typeof value !== 'object') return false;
   const data = value as Partial<StoreData>;
-  return Array.isArray(data.users) && Array.isArray(data.sessions) && Array.isArray(data.projects);
+  return (
+    Array.isArray(data.users) &&
+    Array.isArray(data.sessions) &&
+    Array.isArray(data.projects) &&
+    (data.subscriptions === undefined || Array.isArray(data.subscriptions))
+  );
 }
 
 export class JsonStore {
@@ -58,7 +77,7 @@ export class JsonStore {
       const raw = await fs.readFile(this.filePath, 'utf8');
       const parsed: unknown = JSON.parse(raw);
       if (!isStoreData(parsed)) throw new Error('Account data file is corrupt.');
-      return parsed;
+      return { ...parsed, subscriptions: parsed.subscriptions ?? [] };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptyData();
       throw error;

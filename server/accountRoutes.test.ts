@@ -10,6 +10,12 @@ import { createAccountRouter } from './accountRoutes';
 import { JsonStore } from './store';
 
 test('account routes enforce sessions, CSRF, ownership, and project CRUD', async (t) => {
+  const previousAdminEmail = process.env.ADMIN_EMAIL;
+  process.env.ADMIN_EMAIL = 'person@example.com';
+  t.after(() => {
+    if (previousAdminEmail === undefined) delete process.env.ADMIN_EMAIL;
+    else process.env.ADMIN_EMAIL = previousAdminEmail;
+  });
   const directory = await mkdtemp(path.join(tmpdir(), 'lumora-routes-'));
   const store = new JsonStore(path.join(directory, 'data.json'));
   const app = express();
@@ -82,6 +88,13 @@ test('account routes enforce sessions, CSRF, ownership, and project CRUD', async
     headers: { Cookie: otherCookie },
   });
   assert.equal(otherProjectResponse.status, 404);
+
+  const adminResponse = await fetch(`${baseUrl}/api/admin/overview`, { headers: { Cookie: cookie } });
+  assert.equal(adminResponse.status, 200);
+  const adminData = (await adminResponse.json()) as { stats: { users: number } };
+  assert.ok(adminData.stats.users >= 2);
+  const forbiddenAdminResponse = await fetch(`${baseUrl}/api/admin/overview`, { headers: { Cookie: otherCookie } });
+  assert.equal(forbiddenAdminResponse.status, 403);
 
   const listResponse = await fetch(`${baseUrl}/api/projects`, { headers: { Cookie: cookie } });
   const list = (await listResponse.json()) as { projects: unknown[] };

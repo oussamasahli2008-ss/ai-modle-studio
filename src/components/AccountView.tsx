@@ -3,6 +3,7 @@ import { Loader2, LogOut, ShieldCheck, User } from 'lucide-react';
 import type { AccountUser } from '../lib/account';
 import { CopyDictionary, Locale } from '../lib/i18n';
 import { ViewHeader } from './ViewHeader';
+import { BillingPanel } from './BillingPanel';
 
 interface AccountViewProps {
   locale: Locale;
@@ -96,8 +97,9 @@ export function AccountView({
         onOpenMobileMenu={onOpenMobileMenu}
       />
       <div className="flex min-h-0 flex-1 overflow-y-auto px-4 py-8 lg:px-8">
-        <div className="mx-auto w-full max-w-md">
+        <div className={`mx-auto w-full ${user ? 'max-w-4xl' : 'max-w-md'}`}>
           {user ? (
+            <div className="space-y-5">
             <section className="space-y-5 rounded-xl border border-line bg-surface p-6 surface-shadow">
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -122,6 +124,8 @@ export function AccountView({
               </div>
               {error && <p className="text-[12px] text-status-err">{error}</p>}
             </section>
+            <BillingPanel user={user} csrfToken={csrfToken} />
+            </div>
           ) : (
             <section className="space-y-5 rounded-xl border border-line bg-surface p-6 surface-shadow">
               <div>

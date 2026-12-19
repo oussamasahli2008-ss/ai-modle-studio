@@ -29,6 +29,7 @@ export interface CopyDictionary {
     whiteboard: string;
     websites: string;
     skills: string;
+    admin: string;
     knowledge: string;
     code: string;
     github: string;
@@ -245,6 +246,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
       whiteboard: 'Whiteboard',
       websites: 'Websites',
       skills: 'Skills',
+      admin: 'Administration',
       knowledge: 'Knowledge & Memory',
       code: 'Code & Sandbox',
       github: 'GitHub',
@@ -467,6 +469,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
       whiteboard: 'السبورة البيضاء',
       websites: 'المواقع الإلكترونية',
       skills: 'المهارات',
+      admin: 'الإدارة',
       knowledge: 'المعرفة والذاكرة',
       code: 'المحرر والبيئة المعزولة',
       github: 'GitHub',
@@ -689,6 +692,7 @@ export const COPY: Record<Locale, CopyDictionary> = {
       whiteboard: 'Tableau blanc',
       websites: 'Sites web',
       skills: 'Compétences',
+      admin: 'Administration',
       knowledge: 'Mémoire & Savoir',
       code: 'Code & Sandbox',
       github: 'GitHub',

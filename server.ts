@@ -15,14 +15,15 @@ import {
   parseDesignGenerationPlan,
 } from './src/lib/designAI';
 import {
-  isValidEnvVarName,
   redactHeaders,
   sanitizeHeaderMap,
   validateExternalUrl,
 } from './src/lib/security';
 import { createAccountRouter } from './server/accountRoutes';
+import { createBillingRouter } from './server/billingRoutes';
 import { JsonStore } from './server/store';
 import { createCollaborationServer } from './server/collaboration';
+import { getEnvSecret } from './server/secrets';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -70,13 +71,6 @@ interface ChatRequestBody {
   systemInstruction?: string;
   messages?: IncomingMessage[];
   customProvider?: CustomProviderRequest;
-}
-
-function getEnvSecret(name?: string): string | null {
-  if (!name || !isValidEnvVarName(name)) return null;
-  const val = process.env[name]?.trim();
-  if (!val || val.startsWith('MY_')) return null;
-  return val;
 }
 
 function getClient(): GoogleGenAI | null {
@@ -356,13 +350,15 @@ async function handleCustomProviderChat(
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '20mb' }));
   const accountStore = new JsonStore(
     process.env.LUMORA_DATA_FILE
       ? path.resolve(process.env.LUMORA_DATA_FILE)
       : path.resolve(__dirname, '.data', 'lumora.json')
   );
+  app.use('/api/billing/webhook', express.raw({ type: 'application/json' }));
+  app.use(express.json({ limit: '20mb' }));
   app.use('/api', createAccountRouter(accountStore));
+  app.use('/api/billing', createBillingRouter(accountStore));
 
   // Health & configured provider flags (booleans only — never returns secrets)
   app.get('/api/health', (_req: Request, res: Response) => {

@@ -26,6 +26,7 @@ import {
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   Store,
   Sun,
   Trash2,
@@ -46,6 +47,7 @@ export type WorkspaceView =
   | 'whiteboard'
   | 'websites'
   | 'skills'
+  | 'admin'
   | 'models'
   | 'prompts'
   | 'agents'
@@ -80,6 +82,7 @@ interface SidebarProps {
   copy: CopyDictionary;
   unreadNotifications?: number;
   onOpenNotifications?: () => void;
+  isAdmin?: boolean;
   onCollapse?: () => void;
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
@@ -123,6 +126,7 @@ export function Sidebar({
   effectiveTheme,
   onToggleTheme,
   copy,
+  isAdmin = false,
   onCollapse,
   mobileOpen = false,
   onCloseMobile,
@@ -189,6 +193,7 @@ export function Sidebar({
       id: 'operations',
       label: copy.navGroups.operations,
       items: [
+        ...(isAdmin ? [{ id: 'admin' as WorkspaceView, label: copy.nav.admin, icon: <ShieldCheck className="h-4 w-4 shrink-0" /> }] : []),
         { id: 'account', label: copy.nav.account, icon: <User className="h-4 w-4 shrink-0" /> },
         { id: 'usage', label: copy.nav.usage, icon: <BarChart3 className="h-4 w-4 shrink-0" /> },
         { id: 'settings', label: copy.nav.settings, icon: <Settings className="h-4 w-4 shrink-0" /> },

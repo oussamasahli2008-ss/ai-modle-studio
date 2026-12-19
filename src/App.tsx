@@ -53,6 +53,7 @@ import { PresentationView } from './components/PresentationView';
 import { WhiteboardView } from './components/WhiteboardView';
 import { WebsiteBuilderView } from './components/WebsiteBuilderView';
 import { SkillsView } from './components/SkillsView';
+import { AdminView } from './components/AdminView';
 import type { AccountUser } from './lib/account';
 import { ModelsView } from './components/ModelsView';
 import { PromptsView } from './components/PromptsView';
@@ -1154,6 +1155,7 @@ export default function App() {
       })),
     copy,
     unreadNotifications,
+    isAdmin: accountUser?.role === 'admin',
     onOpenNotifications: () => setNotificationsOpen(true),
   };
 
@@ -1475,6 +1477,8 @@ export default function App() {
             {...viewNavProps}
           />
         )}
+
+        {activeView === 'admin' && <AdminView user={accountUser} {...viewNavProps} />}
 
         {activeView === 'account' && (
           <AccountView
